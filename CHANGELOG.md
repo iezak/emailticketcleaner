@@ -1,3 +1,10 @@
+# London RC1 — 1.0.0-ldn.4
+
+- Adapta os marcadores de imagens `#tag#` do GLPI 10 ao mecanismo de limpeza.
+- Restaura referências mantidas; descarta apenas imagens identificadas nas partes removidas quando a opção está habilitada.
+- Registra `legacy_refs` e `attachments_dropped`; preserva anexos sem referência comprovada.
+- Testes isolados para logos, capturas, PDFs, imagens avulsas e referências repetidas. Homologação real pendente.
+
 # London RC1 — 1.0.0-ldn.3
 
 - Corrige detecção da origem de e-mails no GLPI 10.0.26 após conversão de `_message` em string pelo Sanitizer.

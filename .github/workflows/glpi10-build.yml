@@ -16,12 +16,13 @@ jobs:
           php -r 'if (PHP_VERSION_ID < 80200 || !extension_loaded("dom") || !extension_loaded("mbstring")) exit(1);'
       - name: Lint and test
         run: |
-          find src front tests -name '*.php' -exec php -l {} \;
+          find src front tests -name '*.php' -print0 | xargs -0 -n1 php -l
           php -l setup.php
           php -l hook.php
           php tests/smoke.php
           php tests/access.php
           php tests/mail-origin.php
+          php tests/legacy-images.php
       - name: Package plugin
         run: |
           mkdir -p dist/emailticketcleaner

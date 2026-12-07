@@ -108,8 +108,12 @@ final class ImportHook
         $is_html = RichText::isRichTextHtmlContent($content); // plain-text mails stay plain text (§7 M9)
         $title   = ($type === 'ticket' && isset($input['name']) && is_string($input['name'])) ? Sanitizer::unsanitize($input['name']) : null;
 
+        $legacy = new LegacyImages();
+        $cleaner_input = $is_html ? $legacy->normalize($content, $input) : $content;
         $cleaner = new Cleaner($settings, RuleRepository::getActiveRules());
-        $result  = $cleaner->clean($content, $is_html, $title);
+        $result  = $cleaner->clean($cleaner_input, $is_html, $title);
+        $restored = $legacy->restore($result->content);
+        $removed = $legacy->removedTags($result->removed_image_tags, $restored);
 
         // 04 P3: fail-safe on empty / too-small result. A follow-up with empty content is refused by core
         // (ITILFollowup::prepareInputForAdd() with add_reopen), which would lose the email (§7 M10).
@@ -125,27 +129,30 @@ final class ImportHook
         }
         if (!Settings::isEnabled($settings, Settings::APPLY_CLEANING)) {
             Log::write($type, 'simulation', [
-                'before' => strlen($content), 'after' => strlen($result->content),
-                'images' => count($result->removed_image_tags),
+                'before' => strlen($content), 'after' => strlen($restored),
+                'images' => count($removed),
                 'applied' => implode(',', $result->applied),
             ]);
             return null;
         }
 
-        $input['content'] = Sanitizer::sanitize($result->content);
+        $input['content'] = Sanitizer::sanitize($restored);
         if ($title !== null && $result->title !== null && trim($result->title) !== '') {
             // An empty title is left to core, which builds one from the content (§7 M8); we never blank it.
             $input['name'] = Sanitizer::sanitize($result->title);
         }
-        if ($result->removed_image_tags !== [] && Settings::isEnabled($settings, Settings::DROP_CUT_IMAGES)) {
-            $input = self::pruneImages($input, $result->removed_image_tags);
+        $files_before = is_array($input['_filename'] ?? null) ? count($input['_filename']) : 0;
+        if ($removed !== [] && Settings::isEnabled($settings, Settings::DROP_CUT_IMAGES)) {
+            $input = self::pruneImages($input, $removed);
         }
 
         Log::write($type, 'result', [
             'html'    => $is_html ? 1 : 0,
+            'legacy_refs' => $legacy->count(),
+            'attachments_dropped' => $files_before - (is_array($input['_filename'] ?? null) ? count($input['_filename']) : 0),
             'before'  => strlen($content),
-            'after'   => strlen($result->content),
-            'images'  => count($result->removed_image_tags),
+            'after'   => strlen($restored),
+            'images'  => count($removed),
             'applied' => implode(',', $result->applied),
         ]);
 
