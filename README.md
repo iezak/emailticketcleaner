@@ -7,7 +7,7 @@ A limpeza real e a exclusão lógica de imagens ficam desativadas por padrão. O
 ## Instalação em homologação
 - Faça backup do banco e dos arquivos GLPI. Extraia o ZIP de build ou o código desta branch para `plugins/emailticketcleaner` (sem sufixo no nome da pasta).
 - Em Configurar > Plugins, instale e habilite o plugin. Não mantenha outra cópia com a mesma chave.
-- Abra as configurações do plugin e mantenha **Aplicar limpeza real** desligado. Use mensagens sintéticas de teste.
+- Abra Configurar > Email Ticket Cleaner (ou a engrenagem na lista de plugins) e mantenha **Aplicar limpeza real** desligado. Use mensagens sintéticas de teste.
 - Consulte o arquivo `emailticketcleaner.log` no diretório de logs configurado pelo GLPI. Verifique eventos simulation, unchanged, kept-original e error.
 - Teste chamados e acompanhamentos por e-mail, anexos PDF, imagens incorporadas, texto com aspas e acentos, regras Regex, permissões e chamados manuais. Somente depois habilite a limpeza real em ambiente de teste. Preserve a opção de remoção de imagens desligada até validar especificamente anexos.
 - Para interromper, desabilite o plugin; desinstalar apaga configurações e regras próprias do plugin. Não restaura conteúdo previamente removido.

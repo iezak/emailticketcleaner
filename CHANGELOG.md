@@ -1,3 +1,10 @@
+# London RC1 — 1.0.0-ldn.2
+
+- Recarrega a permissão própria do perfil central autenticado a partir do banco, sem conceder novas permissões.
+- Registra menu de configuração após troca de perfil e adiciona acesso direto em Configurar.
+- Mantém o modo de simulação e as configurações já gravadas.
+- Teste de autorização isolado incluído. Homologação real pendente.
+
 # London RC1 — 1.0.0-ldn.1
 
 - Backport para GLPI 10.0.26: hooks, controladores front, CSRF, contrato de sanitização legado e regras.

@@ -29,9 +29,9 @@
 use Glpi\Plugin\Hooks;
 use GlpiPlugin\Emailticketcleaner\ImportHook;
 use GlpiPlugin\Emailticketcleaner\Rule;
-use GlpiPlugin\Emailticketcleaner\Settings;
+use GlpiPlugin\Emailticketcleaner\Access;
 
-define('PLUGIN_EMAILTICKETCLEANER_VERSION', '1.0.0-ldn.1');
+define('PLUGIN_EMAILTICKETCLEANER_VERSION', '1.0.0-ldn.2');
 // London RC1 targets GLPI 10.0.26 only; live validation pending.
 define('PLUGIN_EMAILTICKETCLEANER_MIN_GLPI', '10.0.26');
 define('PLUGIN_EMAILTICKETCLEANER_MAX_GLPI', '10.0.27');
@@ -55,10 +55,8 @@ function plugin_init_emailticketcleaner(): void
     ];
 
     // Admin UI: settings page (gear icon on Setup > Plugins) and Setup menu entry (rule list).
-    if (Session::haveRight(Settings::RIGHT, READ)) {
-        $PLUGIN_HOOKS[Hooks::CONFIG_PAGE]['emailticketcleaner'] = 'front/config.form.php';
-        $PLUGIN_HOOKS[Hooks::MENU_TOADD]['emailticketcleaner']  = ['config' => Rule::class];
-    }
+    $PLUGIN_HOOKS[Hooks::CHANGE_PROFILE]['emailticketcleaner'] = [Access::class, 'registerMenu'];
+    Access::registerMenu();
 }
 
 /**

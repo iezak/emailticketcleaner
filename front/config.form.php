@@ -26,6 +26,8 @@ use GlpiPlugin\Emailticketcleaner\Settings;
 
 require_once dirname(__DIR__, 3) . "/inc/includes.php";
 
+Session::checkLoginUser();
+\GlpiPlugin\Emailticketcleaner\Access::refresh();
 Session::checkRight(Settings::RIGHT, READ);
 
 if (isset($_POST['update'])) {
@@ -48,7 +50,7 @@ if (isset($_POST['update'])) {
 
 $settings = Settings::getAll() ?? Settings::getDefaults();
 
-Html::header(Rule::getMenuName(), '', 'config', Rule::class);
+Html::header(Rule::getMenuName(), '', 'config', \GlpiPlugin\Emailticketcleaner\Menu::class);
 
 TemplateRenderer::getInstance()->display('@emailticketcleaner/config.html.twig', [
     'settings'   => $settings,

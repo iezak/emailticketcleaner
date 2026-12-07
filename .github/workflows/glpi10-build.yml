@@ -20,6 +20,7 @@ jobs:
           php -l setup.php
           php -l hook.php
           php tests/smoke.php
+          php tests/access.php
       - name: Package plugin
         run: |
           mkdir -p dist/emailticketcleaner
