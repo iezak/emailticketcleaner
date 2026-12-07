@@ -31,12 +31,10 @@ use GlpiPlugin\Emailticketcleaner\ImportHook;
 use GlpiPlugin\Emailticketcleaner\Rule;
 use GlpiPlugin\Emailticketcleaner\Settings;
 
-define('PLUGIN_EMAILTICKETCLEANER_VERSION', '1.0.0');
-// Declare only what was tested (PROJECT-REFERENCE §7 G0). Max is exclusive (core Plugin::checkGlpiVersion).
-// 1.0.0 is released for GLPI 11 only; GLPI 12 is declared once live-tested (decision 2026-11-26).
-// The GLPI 12 code paths (Compat\Glpi12) stay in place for that release.
-define('PLUGIN_EMAILTICKETCLEANER_MIN_GLPI', '11.0.11');
-define('PLUGIN_EMAILTICKETCLEANER_MAX_GLPI', '11.0.99');
+define('PLUGIN_EMAILTICKETCLEANER_VERSION', '1.0.0-ldn.1');
+// London RC1 targets GLPI 10.0.26 only; live validation pending.
+define('PLUGIN_EMAILTICKETCLEANER_MIN_GLPI', '10.0.26');
+define('PLUGIN_EMAILTICKETCLEANER_MAX_GLPI', '10.0.27');
 
 /**
  * Plugin init. Runs on every GLPI request: no DB reads here (context/02 setup.php).
@@ -45,6 +43,7 @@ function plugin_init_emailticketcleaner(): void
 {
     global $PLUGIN_HOOKS;
 
+    $PLUGIN_HOOKS[Hooks::CSRF_COMPLIANT]['emailticketcleaner'] = true;
     Plugin::registerClass(Rule::class);
 
     // Cleaning of mail-collector imports. Verified on 11.0/bugfixes and 12.0/bugfixes:
@@ -68,11 +67,11 @@ function plugin_init_emailticketcleaner(): void
 function plugin_version_emailticketcleaner(): array
 {
     return [
-        'name'         => 'Email Ticket Cleaner',
+        'name'         => 'Email Ticket Cleaner - London RC1',
         'version'      => PLUGIN_EMAILTICKETCLEANER_VERSION,
         'author'       => 'OMNICOM',
         'license'      => 'GPL-3.0-or-later',
-        'homepage'     => 'https://github.com/OMNICOM-Digital/emailticketcleaner',
+        'homepage'     => 'https://github.com/iezak/emailticketcleaner',
         'requirements' => [
             'glpi' => [
                 'min' => PLUGIN_EMAILTICKETCLEANER_MIN_GLPI,

@@ -1,6 +1,6 @@
 {
     "name": "omnicom-digital/emailticketcleaner",
-    "description": "GLPI 11 plugin that cleans emails imported by the mail collector (signatures, quoted threads, formatting) before they become tickets or follow-ups.",
+    "description": "GLPI 10.0.26 backport that cleans emails imported by the mail collector (signatures, quoted threads, formatting) before they become tickets or follow-ups.",
     "type": "glpi-plugin",
     "license": "GPL-3.0-or-later",
     "authors": [

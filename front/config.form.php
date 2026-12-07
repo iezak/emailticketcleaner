@@ -24,17 +24,19 @@ use Glpi\Application\View\TemplateRenderer;
 use GlpiPlugin\Emailticketcleaner\Rule;
 use GlpiPlugin\Emailticketcleaner\Settings;
 
+require_once dirname(__DIR__, 3) . "/inc/includes.php";
+
 Session::checkRight(Settings::RIGHT, READ);
 
 if (isset($_POST['update'])) {
     Session::checkRight(Settings::RIGHT, UPDATE);
     $rejected = Settings::save($_POST);
-    Session::addMessageAfterRedirect(__s('Settings saved', 'emailticketcleaner'));
+    Session::addMessageAfterRedirect(__s('Configurações salvas', 'emailticketcleaner'));
     if ($rejected !== []) {
         // 04 G11: name the refusal and the object.
         Session::addMessageAfterRedirect(
-            htmlescape(sprintf(
-                __('These markers are not valid and were not saved: %s', 'emailticketcleaner'),
+            htmlspecialchars(sprintf(
+                __('Estes marcadores são inválidos e não foram salvos: %s', 'emailticketcleaner'),
                 implode(', ', $rejected)
             )),
             false,
@@ -50,6 +52,7 @@ Html::header(Rule::getMenuName(), '', 'config', Rule::class);
 
 TemplateRenderer::getInstance()->display('@emailticketcleaner/config.html.twig', [
     'settings'   => $settings,
+    'csrf_token' => Session::getNewCSRFToken(),
     'can_edit'   => Session::haveRight(Settings::RIGHT, UPDATE),
     'rules_url'  => Rule::getSearchURL(),
 ]);

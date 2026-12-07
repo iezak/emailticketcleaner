@@ -13,7 +13,7 @@
 namespace GlpiPlugin\Emailticketcleaner;
 
 use Dropdown;
-use Glpi\Search\DefaultSearchRequestInterface;
+use Glpi\Toolbox\Sanitizer;
 use GlpiPlugin\Emailticketcleaner\Compat\RuleBase;
 use Session;
 
@@ -31,14 +31,15 @@ use Session;
  * Table glpi_plugin_emailticketcleaner_rules: id, name, comment, pattern, target, ranking, is_active,
  * date_mod, date_creation. Not entity-scoped (per-entity settings are phase 2).
  */
-class Rule extends RuleBase implements DefaultSearchRequestInterface
+class Rule extends RuleBase
 {
+    public $second_level_menu = 'emailticketcleaner';
     public const TARGET_BODY  = Pattern::TARGET_BODY;
     public const TARGET_TITLE = Pattern::TARGET_TITLE;
 
     public static function getTypeName($nb = 0)
     {
-        return _n('Cleaning rule', 'Cleaning rules', $nb, 'emailticketcleaner');
+        return _n('Regra de limpeza', 'Regras de limpeza', $nb, 'emailticketcleaner');
     }
 
     public static function getMenuName()
@@ -73,7 +74,7 @@ class Rule extends RuleBase implements DefaultSearchRequestInterface
     {
         return [
             '<i class="ti ti-adjustments" aria-hidden="true"></i><span class="visually-hidden">'
-                . __s('Settings', 'emailticketcleaner') . '</span>'
+                . __s('Configurações', 'emailticketcleaner') . '</span>'
                 => '/plugins/emailticketcleaner/front/config.form.php',
         ];
     }
@@ -96,19 +97,19 @@ class Rule extends RuleBase implements DefaultSearchRequestInterface
         return [
             [
                 'name'  => 'pattern',
-                'label' => __('Regular expression', 'emailticketcleaner'),
+                'label' => __('Expressão regular', 'emailticketcleaner'),
                 'type'  => 'textarea',
                 'list'  => true,
             ],
             [
                 'name'  => 'target',
-                'label' => __('Applies to', 'emailticketcleaner'),
+                'label' => __('Aplicar a', 'emailticketcleaner'),
                 'type'  => 'target',
                 'list'  => true,
             ],
             [
                 'name'  => 'ranking',
-                'label' => __('Order', 'emailticketcleaner'),
+                'label' => __('Ordem', 'emailticketcleaner'),
                 'type'  => 'integer',
                 'min'   => 0,
                 'max'   => 10000,
@@ -136,8 +137,8 @@ class Rule extends RuleBase implements DefaultSearchRequestInterface
     public static function getTargets(): array
     {
         return [
-            self::TARGET_BODY  => __('Message text', 'emailticketcleaner'),
-            self::TARGET_TITLE => __('Ticket title', 'emailticketcleaner'),
+            self::TARGET_BODY  => __('Texto da mensagem', 'emailticketcleaner'),
+            self::TARGET_TITLE => __('Título do chamado', 'emailticketcleaner'),
         ];
     }
 
@@ -149,7 +150,7 @@ class Rule extends RuleBase implements DefaultSearchRequestInterface
             'id'            => '3100',
             'table'         => static::getTable(),
             'field'         => 'pattern',
-            'name'          => __('Regular expression', 'emailticketcleaner'),
+            'name'          => __('Expressão regular', 'emailticketcleaner'),
             'datatype'      => 'text',
             'massiveaction' => false,
         ];
@@ -157,14 +158,14 @@ class Rule extends RuleBase implements DefaultSearchRequestInterface
             'id'            => (string) self::getRankingSearchOptionId(),
             'table'         => static::getTable(),
             'field'         => 'ranking',
-            'name'          => __('Order', 'emailticketcleaner'),
+            'name'          => __('Ordem', 'emailticketcleaner'),
             'datatype'      => 'integer',
         ];
         $tab[] = [
             'id'            => '3102',
             'table'         => static::getTable(),
             'field'         => 'target',
-            'name'          => __('Applies to', 'emailticketcleaner'),
+            'name'          => __('Aplicar a', 'emailticketcleaner'),
             'datatype'      => 'specific',
             'searchtype'    => ['equals', 'notequals'],
         ];
@@ -182,7 +183,7 @@ class Rule extends RuleBase implements DefaultSearchRequestInterface
     public static function getSpecificValueToDisplay($field, $values, array $options = [])
     {
         if ($field === 'target' && is_array($values)) {
-            return htmlescape(self::getTargets()[$values['target'] ?? ''] ?? '');
+            return htmlspecialchars(self::getTargets()[$values['target'] ?? ''] ?? '');
         }
         return parent::getSpecificValueToDisplay($field, $values, $options);
     }
@@ -233,12 +234,12 @@ class Rule extends RuleBase implements DefaultSearchRequestInterface
         }
         if ($is_add || array_key_exists('pattern', $input)) {
             $pattern = $input['pattern'] ?? '';
-            $error   = is_string($pattern) ? self::getPatternError($pattern) : __('Invalid value');
+            $error   = is_string($pattern) ? self::getPatternError(Sanitizer::unsanitize($pattern)) : __('Invalid value');
             if ($error !== null) {
                 $name = is_string($input['name'] ?? null) ? $input['name'] : ($this->fields['name'] ?? '');
                 Session::addMessageAfterRedirect(
-                    htmlescape(sprintf(
-                        __('Invalid regular expression in rule "%1$s": %2$s', 'emailticketcleaner'),
+                    htmlspecialchars(sprintf(
+                        __('Expressão regular inválida na regra "%1$s": %2$s', 'emailticketcleaner'),
                         $name,
                         $error
                     )),
@@ -259,9 +260,9 @@ class Rule extends RuleBase implements DefaultSearchRequestInterface
             return null;
         }
         return match ($problem[0]) {
-            'empty'         => __('the expression is empty', 'emailticketcleaner'),
-            'too-long'      => sprintf(__('longer than %d characters', 'emailticketcleaner'), Pattern::MAX_LENGTH),
-            'invalid-chars' => __('contains invalid characters', 'emailticketcleaner'),
+            'empty'         => __('a expressão está vazia', 'emailticketcleaner'),
+            'too-long'      => sprintf(__('maior que %d caracteres', 'emailticketcleaner'), Pattern::MAX_LENGTH),
+            'invalid-chars' => __('contém caracteres inválidos', 'emailticketcleaner'),
             default         => $problem[1],
         };
     }

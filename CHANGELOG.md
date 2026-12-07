@@ -1,3 +1,11 @@
+# London RC1 — 1.0.0-ldn.1
+
+- Backport para GLPI 10.0.26: hooks, controladores front, CSRF, contrato de sanitização legado e regras.
+- Simulação por padrão, anexos preservados, interface e despedidas PT-BR.
+- Testes isolados adicionados; integração real ainda não homologada.
+
+---
+
 # Changelog
 
 Release history of Email Ticket Cleaner. Releases are published under [Releases](https://github.com/OMNICOM-Digital/emailticketcleaner/releases), free for everyone.

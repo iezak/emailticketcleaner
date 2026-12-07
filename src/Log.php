@@ -35,7 +35,7 @@ final class Log
         }
         try {
             // $force = true: written even when "log in files" is off; $output = false: never echoed by cron.
-            Toolbox::logInFile('emailticketcleaner', implode(' ', $parts) . "\n", true, false);
+            Toolbox::logInFile('emailticketcleaner', implode(' ', $parts) . "\n", true);
         } catch (Throwable $e) {
             // Logging must never break an import.
         }

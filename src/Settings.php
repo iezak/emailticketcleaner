@@ -13,6 +13,7 @@
 namespace GlpiPlugin\Emailticketcleaner;
 
 use Config;
+use Glpi\Toolbox\Sanitizer;
 use Throwable;
 
 /**
@@ -40,6 +41,7 @@ final class Settings
     public const SIGNOFF_RULES     = 'signoff_rules_enabled';
     public const FORMATTING_STRIP  = 'formatting_strip_enabled';
     public const DROP_CUT_IMAGES   = 'drop_cut_images_enabled';
+    public const APPLY_CLEANING    = 'apply_cleaning_enabled';
     public const BLOCK_MARKERS     = 'block_markers_enabled';
 
     /** Lists, stored as text, one entry per line. */
@@ -76,7 +78,8 @@ final class Settings
             self::QUOTE_MARKERS     => '1',
             self::SIGNOFF_RULES     => '1',
             self::FORMATTING_STRIP  => '1',
-            self::DROP_CUT_IMAGES   => '1',
+            self::DROP_CUT_IMAGES   => '0',
+            self::APPLY_CLEANING    => '0',
             self::BLOCK_MARKERS     => '1',
             // Start of the signature: it and everything after it is cut. Reviewed against the client samples
             // (Outlook web/new/mobile, Apple Mail iOS, Edison) plus known Gmail / Thunderbird / Apple Mail markers.
@@ -112,6 +115,13 @@ final class Settings
                 'Med vennlig hilsen',
                 'Vennlig hilsen',
                 'Mvh',
+                'Atenciosamente',
+                'Att.',
+                'Cordialmente',
+                'Enviado do meu iPhone',
+                'Enviado do meu celular',
+                'Obter o Outlook para iOS',
+                'Obter o Outlook para Android',
                 'Best regards',
                 'Kind regards',
                 'Regards',
@@ -154,7 +164,7 @@ final class Settings
         $values = self::getDefaults();
         foreach ($values as $name => $default) {
             if (isset($stored[$name]) && is_scalar($stored[$name])) {
-                $values[$name] = (string) $stored[$name];
+                $values[$name] = Sanitizer::decodeHtmlSpecialChars((string) $stored[$name]);
             }
         }
         return self::$cache = $values;
@@ -207,7 +217,7 @@ final class Settings
         $values = [];
         $switches = [
             self::SIGNATURE_MARKERS, self::QUOTE_MARKERS, self::BLOCK_MARKERS, self::SIGNOFF_RULES,
-            self::FORMATTING_STRIP, self::DROP_CUT_IMAGES,
+            self::FORMATTING_STRIP, self::DROP_CUT_IMAGES, self::APPLY_CLEANING,
         ];
         foreach ($switches as $switch) {
             $values[$switch] = !empty($input[$switch]) ? '1' : '0';
@@ -215,7 +225,7 @@ final class Settings
         $rejected = [];
         foreach ([self::SIGNATURE_MARKER_LIST, self::QUOTE_MARKER_LIST, self::BLOCK_MARKER_LIST, self::SIGNOFF_LIST] as $list) {
             if (isset($input[$list]) && is_string($input[$list])) {
-                $entries = self::normaliseList($input[$list]);
+                $entries = self::normaliseList(Sanitizer::unsanitize($input[$list]));
                 if (in_array($list, self::SELECTOR_LISTS, true)) {
                     $valid    = array_values(array_filter($entries, [Selector::class, 'isValid']));
                     $rejected = array_merge($rejected, array_diff($entries, $valid));
@@ -227,7 +237,7 @@ final class Settings
         if (isset($input[self::MIN_REMAINING_CHARS]) && is_numeric($input[self::MIN_REMAINING_CHARS])) {
             $values[self::MIN_REMAINING_CHARS] = (string) max(1, min(1000, (int) $input[self::MIN_REMAINING_CHARS]));
         }
-        Config::setConfigurationValues(self::CONTEXT, $values);
+        Config::setConfigurationValues(self::CONTEXT, Sanitizer::sanitize($values));
         self::$cache = null;
 
         return $rejected;
@@ -239,7 +249,7 @@ final class Settings
         $stored  = Config::getConfigurationValues(self::CONTEXT);
         $missing = array_diff_key(self::getDefaults(), is_array($stored) ? $stored : []);
         if ($missing !== []) {
-            Config::setConfigurationValues(self::CONTEXT, $missing);
+            Config::setConfigurationValues(self::CONTEXT, Sanitizer::sanitize($missing));
         }
         self::$cache = null;
     }

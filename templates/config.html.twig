@@ -17,7 +17,7 @@
 <div class="container-fluid">
     <form method="post" action="">
         {# Required on GLPI 11 (token check); ignored by GLPI 12, which checks request headers. #}
-        <input type="hidden" name="_glpi_csrf_token" value="{{ csrf_token() }}" />
+        <input type="hidden" name="_glpi_csrf_token" value="{{ csrf_token }}" />
 
         <div class="card">
             <div class="card-header">
@@ -27,31 +27,33 @@
             </div>
             <div class="card-body row">
                 <p class="text-muted">
-                    {{ __('Cleans emails imported by the mail collector before they become tickets or follow-ups. Tickets and follow-ups created in GLPI, and later edits, are never changed. If cleaning fails or would leave too little text, the original email is kept.', domain) }}
+                    {{ __('Limpa e-mails importados pelo coletor antes de criar chamados ou acompanhamentos. Chamados manuais e edições posteriores não são alterados. Em caso de falha ou texto insuficiente, o original é preservado.', domain) }}
                 </p>
 
-                {{ fields.largeTitle(__('Features', domain), 'ti ti-toggle-right') }}
-                {{ fields.sliderField('signature_markers_enabled', settings.signature_markers_enabled, __('Remove signatures', domain), {disabled: disabled}) }}
-                {{ fields.sliderField('quote_markers_enabled', settings.quote_markers_enabled, __('Remove quoted replies and forwards', domain), {disabled: disabled}) }}
-                {{ fields.sliderField('block_markers_enabled', settings.block_markers_enabled, __('Remove banners and other marked blocks', domain), {disabled: disabled}) }}
-                {{ fields.sliderField('signoff_rules_enabled', settings.signoff_rules_enabled, __('Cut at sign-off phrases', domain), {disabled: disabled}) }}
-                {{ fields.sliderField('formatting_strip_enabled', settings.formatting_strip_enabled, __('Remove formatting', domain), {disabled: disabled}) }}
-                {{ fields.sliderField('drop_cut_images_enabled', settings.drop_cut_images_enabled, __('Do not save images from removed parts', domain), {disabled: disabled}) }}
+                {{ fields.largeTitle(__('Funcionalidades', domain), 'ti ti-toggle-right') }}
+                {{ fields.sliderField('apply_cleaning_enabled', settings.apply_cleaning_enabled, 'Aplicar limpeza real (desligado = somente simulação)', {disabled: disabled}) }}
+                <p class="text-muted">Em simulação, o plugin registra apenas metadados no log e não altera chamados nem anexos.</p>
+                {{ fields.sliderField('signature_markers_enabled', settings.signature_markers_enabled, __('Remover assinaturas', domain), {disabled: disabled}) }}
+                {{ fields.sliderField('quote_markers_enabled', settings.quote_markers_enabled, __('Remover respostas e encaminhamentos citados', domain), {disabled: disabled}) }}
+                {{ fields.sliderField('block_markers_enabled', settings.block_markers_enabled, __('Remover avisos e outros blocos marcados', domain), {disabled: disabled}) }}
+                {{ fields.sliderField('signoff_rules_enabled', settings.signoff_rules_enabled, __('Cortar a partir de frases de despedida', domain), {disabled: disabled}) }}
+                {{ fields.sliderField('formatting_strip_enabled', settings.formatting_strip_enabled, __('Remover formatação', domain), {disabled: disabled}) }}
+                {{ fields.sliderField('drop_cut_images_enabled', settings.drop_cut_images_enabled, __('Não salvar imagens das partes removidas', domain), {disabled: disabled}) }}
 
-                {{ fields.largeTitle(__('What counts as a signature or quote', domain), 'ti ti-list') }}
-                {{ fields.textareaField('signature_markers', settings.signature_markers, __('Signature markers (one per line: #id or .class)', domain), {disabled: disabled, rows: 6}) }}
-                {{ fields.textareaField('quote_markers', settings.quote_markers, __('Quote markers (one per line: #id, .class or tag[attribute=value])', domain), {disabled: disabled, rows: 6}) }}
-                {{ fields.textareaField('block_markers', settings.block_markers, __('Blocks removed on their own (one per line, e.g. table:has(a[href*=text]))', domain), {disabled: disabled, rows: 3}) }}
-                {{ fields.textareaField('signoff_phrases', settings.signoff_phrases, __('Sign-off phrases (one per line; the message is cut from a phrase on its own line)', domain), {disabled: disabled, rows: 8}) }}
+                {{ fields.largeTitle(__('Marcadores de assinaturas e respostas', domain), 'ti ti-list') }}
+                <div class="col-12 mb-3"><label class="form-label" for="signature_markers">{{ __('Marcadores de assinatura (um por linha: #id ou .class)', domain) }}</label><textarea class="form-control" id="signature_markers" name="signature_markers" rows="6" {% if disabled %}disabled{% endif %}>{{ settings.signature_markers|e('html') }}</textarea></div>
+                <div class="col-12 mb-3"><label class="form-label" for="quote_markers">{{ __('Marcadores de respostas (um por linha: #id, .class ou tag[attribute=value])', domain) }}</label><textarea class="form-control" id="quote_markers" name="quote_markers" rows="6" {% if disabled %}disabled{% endif %}>{{ settings.quote_markers|e('html') }}</textarea></div>
+                <div class="col-12 mb-3"><label class="form-label" for="block_markers">{{ __('Blocos removidos isoladamente (um por linha, ex.: table:has(a[href*=text]))', domain) }}</label><textarea class="form-control" id="block_markers" name="block_markers" rows="3" {% if disabled %}disabled{% endif %}>{{ settings.block_markers|e('html') }}</textarea></div>
+                <div class="col-12 mb-3"><label class="form-label" for="signoff_phrases">{{ __('Frases de despedida (uma por linha; corta a partir de uma frase isolada)', domain) }}</label><textarea class="form-control" id="signoff_phrases" name="signoff_phrases" rows="8" {% if disabled %}disabled{% endif %}>{{ settings.signoff_phrases|e('html') }}</textarea></div>
 
-                {{ fields.largeTitle(__('Safety', domain), 'ti ti-shield-check') }}
-                {{ fields.numberField('min_remaining_chars', settings.min_remaining_chars, __('Keep the original if fewer characters of text remain', domain), {disabled: disabled, min: 1, max: 1000}) }}
+                {{ fields.largeTitle(__('Segurança', domain), 'ti ti-shield-check') }}
+                {{ fields.numberField('min_remaining_chars', settings.min_remaining_chars, __('Manter original se restarem menos caracteres de texto', domain), {disabled: disabled, min: 1, max: 1000}) }}
 
-                {{ fields.largeTitle(__('Regular expression rules', domain), 'ti ti-regex') }}
+                {{ fields.largeTitle(__('Regras de expressões regulares', domain), 'ti ti-regex') }}
                 <div class="col-12 mb-3">
                     <a class="btn btn-outline-secondary" href="{{ rules_url }}">
                         <i class="ti ti-list" aria-hidden="true"></i>
-                        <span>{{ __('Manage cleaning rules', domain) }}</span>
+                        <span>{{ __('Gerenciar regras de limpeza', domain) }}</span>
                     </a>
                 </div>
             </div>

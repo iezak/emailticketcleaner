@@ -14,6 +14,7 @@ namespace GlpiPlugin\Emailticketcleaner;
 
 use CommonDBTM;
 use Glpi\RichText\RichText;
+use Glpi\Toolbox\Sanitizer;
 use ITILFollowup;
 use Laminas\Mail\Storage\Message;
 use Throwable;
@@ -85,9 +86,9 @@ final class ImportHook
             return null;
         }
 
-        $content = $input['content'];
+        $content = Sanitizer::unsanitize($input['content']);
         $is_html = RichText::isRichTextHtmlContent($content); // plain-text mails stay plain text (§7 M9)
-        $title   = ($type === 'ticket' && isset($input['name']) && is_string($input['name'])) ? $input['name'] : null;
+        $title   = ($type === 'ticket' && isset($input['name']) && is_string($input['name'])) ? Sanitizer::unsanitize($input['name']) : null;
 
         $cleaner = new Cleaner($settings, RuleRepository::getActiveRules());
         $result  = $cleaner->clean($content, $is_html, $title);
@@ -101,13 +102,22 @@ final class ImportHook
         }
 
         if (!$result->changed()) {
+            Log::write($type, 'unchanged');
+            return null;
+        }
+        if (!Settings::isEnabled($settings, Settings::APPLY_CLEANING)) {
+            Log::write($type, 'simulation', [
+                'before' => strlen($content), 'after' => strlen($result->content),
+                'images' => count($result->removed_image_tags),
+                'applied' => implode(',', $result->applied),
+            ]);
             return null;
         }
 
-        $input['content'] = $result->content;
+        $input['content'] = Sanitizer::sanitize($result->content);
         if ($title !== null && $result->title !== null && trim($result->title) !== '') {
             // An empty title is left to core, which builds one from the content (§7 M8); we never blank it.
-            $input['name'] = $result->title;
+            $input['name'] = Sanitizer::sanitize($result->title);
         }
         if ($result->removed_image_tags !== [] && Settings::isEnabled($settings, Settings::DROP_CUT_IMAGES)) {
             $input = self::pruneImages($input, $result->removed_image_tags);
@@ -158,20 +168,9 @@ final class ImportHook
             if (isset($input['_prefix_filename']) && is_array($input['_prefix_filename'])) {
                 unset($input['_prefix_filename'][$key]);
             }
-            self::deleteTempFile($file);
+            // RC1: leave temporary files to normal GLPI maintenance.
         }
         return $input;
     }
 
-    private static function deleteTempFile(mixed $file): void
-    {
-        // Only a plain file name inside GLPI_TMP_DIR, as written by MailCollector::getRecursiveAttached().
-        if (!is_string($file) || $file === '' || basename($file) !== $file || !defined('GLPI_TMP_DIR')) {
-            return;
-        }
-        $path = GLPI_TMP_DIR . '/' . $file;
-        if (is_file($path)) {
-            @unlink($path);
-        }
-    }
 }

@@ -47,7 +47,7 @@ final class RuleRepository
         ) {
             $rules[] = [
                 'id'      => (int) $row['id'],
-                'pattern' => (string) $row['pattern'],
+                'pattern' => \Glpi\Toolbox\Sanitizer::decodeHtmlSpecialChars((string) $row['pattern']),
                 'target'  => (string) $row['target'],
             ];
         }

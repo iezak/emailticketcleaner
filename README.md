@@ -1,3 +1,24 @@
+# Email Ticket Cleaner – London RC1
+
+**Candidato não homologado para GLPI 10.0.26 e PHP 8.2+.** Fork de [OMNICOM-Digital/emailticketcleaner](https://github.com/OMNICOM-Digital/emailticketcleaner), GPL-3.0-or-later. A licença e os créditos originais permanecem.
+
+A limpeza real e a exclusão lógica de imagens ficam desativadas por padrão. O modo simulação registra apenas metadados, sem alterar o conteúdo. Não instala nem modifica o núcleo do GLPI.
+
+## Instalação em homologação
+- Faça backup do banco e dos arquivos GLPI. Extraia o ZIP de build ou o código desta branch para `plugins/emailticketcleaner` (sem sufixo no nome da pasta).
+- Em Configurar > Plugins, instale e habilite o plugin. Não mantenha outra cópia com a mesma chave.
+- Abra as configurações do plugin e mantenha **Aplicar limpeza real** desligado. Use mensagens sintéticas de teste.
+- Consulte o arquivo `emailticketcleaner.log` no diretório de logs configurado pelo GLPI. Verifique eventos simulation, unchanged, kept-original e error.
+- Teste chamados e acompanhamentos por e-mail, anexos PDF, imagens incorporadas, texto com aspas e acentos, regras Regex, permissões e chamados manuais. Somente depois habilite a limpeza real em ambiente de teste. Preserve a opção de remoção de imagens desligada até validar especificamente anexos.
+- Para interromper, desabilite o plugin; desinstalar apaga configurações e regras próprias do plugin. Não restaura conteúdo previamente removido.
+
+## Testes
+`php tests/smoke.php` e `find src front -name '*.php' -exec php -l {} \\;`. Testes isolados não substituem homologação com o GLPI e banco reais.
+
+Código upstream: 9fbd6e3850b5f971cbc07041d38ddca2cebd336a. A documentação original abaixo se refere ao GLPI 11, não a esta adaptação.
+
+---
+
 <p align="center">
   <img src="logo.png" width="120" alt="Email Ticket Cleaner" />
 </p>
