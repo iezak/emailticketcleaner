@@ -17,6 +17,7 @@ use Glpi\RichText\RichText;
 use Glpi\Toolbox\Sanitizer;
 use ITILFollowup;
 use Laminas\Mail\Storage\Message;
+use MailCollector;
 use Throwable;
 use Ticket;
 
@@ -36,7 +37,13 @@ final class ImportHook
     public static function preItemAdd(CommonDBTM $item): void
     {
         $type    = $item instanceof Ticket ? 'ticket' : ($item instanceof ITILFollowup ? 'followup' : null);
-        if ($type === null || !is_array($item->input) || !self::isMailCollectorInput($item->input)) {
+        if ($type === null || !is_array($item->input)) {
+            return;
+        }
+        if (!self::isMailCollectorInput($item->input)) {
+            if (self::calledFromCollector()) {
+                Log::write($type, 'skipped', ['reason' => 'unexpected-mail-input']);
+            }
             return;
         }
 
@@ -57,20 +64,31 @@ final class ImportHook
     }
 
     /**
-     * 04 P5: act only on input built by the mail collector.
-     *
-     * `_mailgate` alone can be posted from the web forms (front/ticket.form.php and front/itilfollowup.form.php
-     * pass $_POST to add() on 11 and 12), but `_message` must be a Laminas Message object, which cannot come from
-     * HTTP or API input (PROJECT-REFERENCE §7 M1).
-     *
-     * @param array<string, mixed> $input
+     * GLPI 10.0.26 MailCollector::buildTicket() calls Sanitizer::sanitize()
+     * on the input. Laminas Storage\Message inherits Part::__toString(),
+     * so _message may be a string rather than a Message object.
+     * Flags and strings alone are spoofable via HTTP. Require an actual
+     * MailCollector::collect() frame, never a user-supplied marker alone.
      */
     public static function isMailCollectorInput(array $input): bool
     {
         return !empty($input['_mailgate'])
-            && ($input['_message'] ?? null) instanceof Message
-            && isset($input['content'])
-            && is_string($input['content']); // 04 G15: validate shape before use
+            && !empty($input['_auto_import'])
+            && (($input['_message'] ?? null) instanceof Message
+                || is_string($input['_message'] ?? null))
+            && is_string($input['content'] ?? null)
+            && self::calledFromCollector();
+    }
+
+    private static function calledFromCollector(): bool
+    {
+        foreach (debug_backtrace(DEBUG_BACKTRACE_IGNORE_ARGS, 40) as $frame) {
+            if (($frame['class'] ?? '') === MailCollector::class
+                && ($frame['function'] ?? '') === 'collect') {
+                return true;
+            }
+        }
+        return false;
     }
 
     /**

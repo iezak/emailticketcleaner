@@ -1,3 +1,10 @@
+# London RC1 — 1.0.0-ldn.3
+
+- Corrige detecção da origem de e-mails no GLPI 10.0.26 após conversão de `_message` em string pelo Sanitizer.
+- Exige a pilha real de `MailCollector::collect()` para impedir que campos enviados por formulário/API simulem uma importação.
+- Registra metadados quando o coletor entrega uma estrutura inesperada, sem gravar conteúdo.
+- Adiciona teste isolado de regressão da detecção de origem. Homologação real pendente.
+
 # London RC1 — 1.0.0-ldn.2
 
 - Recarrega a permissão própria do perfil central autenticado a partir do banco, sem conceder novas permissões.
