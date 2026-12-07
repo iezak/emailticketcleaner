@@ -1,0 +1,35 @@
+name: GLPI 10 RC1
+on:
+  push:
+    branches: [glpi10-london-rc1]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check PHP
+        run: |
+          php -v
+          php -r 'if (PHP_VERSION_ID < 80200 || !extension_loaded("dom") || !extension_loaded("mbstring")) exit(1);'
+      - name: Lint and test
+        run: |
+          find src front tests -name '*.php' -exec php -l {} \;
+          php -l setup.php
+          php -l hook.php
+          php tests/smoke.php
+      - name: Package plugin
+        run: |
+          mkdir -p dist/emailticketcleaner
+          cp -r src front templates locales setup.php hook.php LICENSE README.md CHANGELOG.md composer.json logo.png dist/emailticketcleaner/
+          cd dist
+          zip -qr emailticketcleaner-glpi10-rc1.zip emailticketcleaner
+          sha256sum emailticketcleaner-glpi10-rc1.zip > SHA256SUMS
+      - uses: actions/upload-artifact@v4
+        with:
+          name: emailticketcleaner-glpi10-rc1
+          path: |
+            dist/emailticketcleaner-glpi10-rc1.zip
+            dist/SHA256SUMS
