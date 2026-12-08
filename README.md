@@ -1,3 +1,7 @@
+# London 1.1 RC — branch experimental
+
+A versão 1.1.0-ldn.1 acrescenta substituições Regex (campo vazio mantém remoção), cadastro de hashes SHA-256 de imagens, calculadora de hash por upload, simulador lado a lado (texto/HTML escapado) e limpeza manual de título/descrição de um chamado mediante prévia e confirmação. Não altera acompanhamentos antigos nem exclui documentos retroativamente. A lista de hashes é vazia por padrão; o descarte automático exige a opção de descarte de imagens. Hash exato só reconhece arquivos idênticos byte a byte. Faça backup e homologue em ambiente separado antes de usar. A branch estável 1.0.0-ldn.6 permanece intacta. A migração adiciona a coluna replacement sem apagar regras anteriores. A interface de ferramentas é acessível em Configurações. O simulador não processa arquivos anexos; a calculadora é separada. A revisão de segurança e a homologação real estão pendentes.
+
 # Email Ticket Cleaner – London (GLPI 10)
 
 **Baseline homologada funcionalmente: 1.0.0-ldn.6, GLPI 10.0.26, PHP 8.2+.** A branch `glpi10-london-stable` preserva o código executável do commit `e81ea357ff5e70fec434a4b6010b88af74996990`, com documentação de homologação atualizada. A compatibilidade com outras versões de GLPI não foi demonstrada.

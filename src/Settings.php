@@ -49,6 +49,7 @@ final class Settings
     public const QUOTE_MARKER_LIST     = 'quote_markers';
     public const SIGNOFF_LIST          = 'signoff_phrases';
     public const BLOCK_MARKER_LIST     = 'block_markers';
+    public const IGNORE_IMAGE_HASHES = 'ignore_image_hashes';
 
     /** Lists holding selectors (validated with Selector on save). */
     public const SELECTOR_LISTS = [self::SIGNATURE_MARKER_LIST, self::QUOTE_MARKER_LIST, self::BLOCK_MARKER_LIST];
@@ -135,6 +136,7 @@ final class Settings
                 'Get Outlook for iOS',
                 'Get Outlook for Android',
             ]),
+            self::IGNORE_IMAGE_HASHES => '',
             self::MIN_REMAINING_CHARS => '1',
             self::DEFAULTS_VERSION    => '1',
         ];
@@ -236,6 +238,14 @@ final class Settings
         }
         if (isset($input[self::MIN_REMAINING_CHARS]) && is_numeric($input[self::MIN_REMAINING_CHARS])) {
             $values[self::MIN_REMAINING_CHARS] = (string) max(1, min(1000, (int) $input[self::MIN_REMAINING_CHARS]));
+        }
+        if (isset($input[self::IGNORE_IMAGE_HASHES]) && is_string($input[self::IGNORE_IMAGE_HASHES])) {
+            $hashes = HashImages::parse(Sanitizer::unsanitize($input[self::IGNORE_IMAGE_HASHES]));
+            if ($hashes === null) {
+                $rejected[] = 'SHA-256: lista inválida (use 64 caracteres hexadecimais por linha; máximo 200)';
+            } else {
+                $values[self::IGNORE_IMAGE_HASHES] = implode("\n", $hashes);
+            }
         }
         Config::setConfigurationValues(self::CONTEXT, Sanitizer::sanitize($values));
         self::$cache = null;

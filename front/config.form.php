@@ -57,6 +57,7 @@ TemplateRenderer::getInstance()->display('@emailticketcleaner/config.html.twig',
     'csrf_token' => Session::getNewCSRFToken(),
     'can_edit'   => Session::haveRight(Settings::RIGHT, UPDATE),
     'rules_url'  => Rule::getSearchURL(),
+    'tools_url' => Plugin::getWebDir('emailticketcleaner', true) . '/front/tools.php',
     'can_create_rule' => (bool) Rule::canCreate(),
     'new_rule_url' => Rule::getFormURLWithID(-1),
 ]);

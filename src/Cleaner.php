@@ -527,7 +527,7 @@ final class Cleaner
         foreach ($this->textNodes($root) as $text) {
             $new = $this->applyRules($text->data, Pattern::TARGET_BODY);
             if ($new !== $text->data) {
-                $text->data = $new; // text only: no markup can be introduced (04 P1)
+                $text->data = $new; // DOM text only; replacement never introduces markup.
                 $changed    = true;
             }
         }
@@ -594,7 +594,7 @@ final class Cleaner
         $patterns = [];
         foreach ($this->rules as $rule) {
             if ($rule['target'] === $target && Pattern::getProblem($rule['pattern']) === null) {
-                $patterns[$rule['id']] = Pattern::compile($rule['pattern']);
+                $patterns[$rule['id']] = [Pattern::compile($rule['pattern']), (string) ($rule['replacement'] ?? '')];
             }
         }
         return array_values($patterns);
@@ -604,9 +604,16 @@ final class Cleaner
     private function applyRules(string $subject, string $target): string
     {
         $patterns = $this->rulesFor($target);
-        foreach ($patterns as $pattern) {
-            $result = preg_replace($pattern, '', $subject);
-            if ($result === null || preg_last_error() !== PREG_NO_ERROR) {
+        foreach ($patterns as [$pattern, $replacement]) {
+            // Bound expansion; replacement is plain text (DOM text node for HTML).
+            if (mb_strlen($replacement) > 1000) {
+                throw new RuntimeException('replacement-too-long');
+            }
+            $count = 0;
+            $result = preg_replace($pattern, $replacement, $subject, $replacement === '' ? -1 : 10000, $count);
+            if ($result === null || preg_last_error() !== PREG_NO_ERROR
+                || ($replacement !== '' && $count >= 10000)
+                || strlen($result) > self::MAX_INPUT_BYTES) {
                 throw new RuntimeException('pcre:' . preg_last_error());
             }
             if ($result !== $subject) {

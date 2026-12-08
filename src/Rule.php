@@ -102,6 +102,12 @@ class Rule extends RuleBase
                 'list'  => true,
             ],
             [
+                'name'  => 'replacement',
+                'label' => 'Substituir por (vazio = remover; $1, $2... para grupos)',
+                'type'  => 'textarea',
+                'list'  => true,
+            ],
+            [
                 'name'  => 'target',
                 'label' => __('Aplicar a', 'emailticketcleaner'),
                 'type'  => 'target',
@@ -204,6 +210,7 @@ class Rule extends RuleBase
         $this->fields['is_active'] = 1;
         $this->fields['target']    = self::TARGET_BODY;
         $this->fields['ranking']   = 0;
+        $this->fields['replacement'] = '';
     }
 
     public function prepareInputForAdd($input)
@@ -226,6 +233,14 @@ class Rule extends RuleBase
      */
     private function validateInput(array $input, bool $is_add): array|false
     {
+        if (array_key_exists('replacement', $input)) {
+            $replacement = is_string($input['replacement']) ? Sanitizer::unsanitize($input['replacement']) : null;
+            if ($replacement === null || !mb_check_encoding($replacement, 'UTF-8')
+                || mb_strlen($replacement) > 1000 || str_contains($replacement, "\0")) {
+                Session::addMessageAfterRedirect('Substituição inválida: máximo de 1000 caracteres.', false, ERROR);
+                return false;
+            }
+        }
         if (isset($input['target']) && !array_key_exists($input['target'], self::getTargets())) {
             $input['target'] = self::TARGET_BODY;
         }

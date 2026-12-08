@@ -39,7 +39,7 @@ final class RuleRepository
         $rules = [];
         foreach (
             $DB->request([
-                'SELECT' => ['id', 'pattern', 'target'],
+                'SELECT' => ['id', 'pattern', 'target', 'replacement'],
                 'FROM'   => self::TABLE,
                 'WHERE'  => ['is_active' => 1],
                 'ORDER'  => ['ranking ASC', 'id ASC'],
@@ -49,6 +49,7 @@ final class RuleRepository
                 'id'      => (int) $row['id'],
                 'pattern' => \Glpi\Toolbox\Sanitizer::decodeHtmlSpecialChars((string) $row['pattern']),
                 'target'  => (string) $row['target'],
+                'replacement' => \Glpi\Toolbox\Sanitizer::decodeHtmlSpecialChars((string) ($row['replacement'] ?? '')),
             ];
         }
         return self::$cache = $rules;

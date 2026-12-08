@@ -1,7 +1,7 @@
 name: GLPI 10 RC1
 on:
   push:
-    branches: [glpi10-london-rc1]
+    branches: [glpi10-london-rc1, glpi10-london-enhanced]
   workflow_dispatch:
 permissions:
   contents: read
@@ -24,6 +24,7 @@ jobs:
           php tests/mail-origin.php
           php tests/legacy-images.php
           php tests/outlook-reply.php
+          php tests/enhanced.php
       - name: Package plugin
         run: |
           mkdir -p dist/emailticketcleaner

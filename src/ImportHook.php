@@ -112,23 +112,29 @@ final class ImportHook
         $cleaner_input = $is_html ? $legacy->normalize($content, $input) : $content;
         $cleaner = new Cleaner($settings, RuleRepository::getActiveRules());
         $result  = $cleaner->clean($cleaner_input, $is_html, $title);
-        $restored = $legacy->restore($result->content);
-        $removed = $legacy->removedTags($result->removed_image_tags, $restored);
+        $known = strlen($content) <= Cleaner::MAX_INPUT_BYTES
+            ? HashImages::knownTags($input, $settings, GLPI_TMP_DIR) : [];
+        $normalized_result = HashImages::stripKnownReferences($result->content, $known);
+        $restored = $legacy->restore($normalized_result);
+        $removed = $legacy->removedTags(array_merge($result->removed_image_tags, $known), $restored);
+        $applied = $result->applied;
+        $hash_removed = count(array_intersect($known, $removed));
+        if ($hash_removed > 0) { $applied[] = 'image-hash'; }
 
         // 04 P3: fail-safe on empty / too-small result. A follow-up with empty content is refused by core
         // (ITILFollowup::prepareInputForAdd() with add_reopen), which would lose the email (§7 M10).
         $min = max(1, (int) ($settings[Settings::MIN_REMAINING_CHARS] ?? 1));
-        if (Cleaner::visibleTextLength($result->content, $is_html) < $min && !Cleaner::hasImage($result->content)) {
+        if (Cleaner::visibleTextLength($normalized_result, $is_html) < $min && !Cleaner::hasImage($normalized_result)) {
             Log::write($type, 'kept-original', [
                 'reason' => 'too-little-left',
                 'before' => strlen($content),
-                'remaining_chars' => Cleaner::visibleTextLength($result->content, $is_html),
-                'applied' => implode(',', $result->applied),
+                'remaining_chars' => Cleaner::visibleTextLength($normalized_result, $is_html),
+                'applied' => implode(',', $applied),
             ]);
             return null;
         }
 
-        if (!$result->changed()) {
+        if (!$result->changed() && $restored === $content && $hash_removed === 0) {
             Log::write($type, 'unchanged');
             return null;
         }
@@ -136,7 +142,7 @@ final class ImportHook
             Log::write($type, 'simulation', [
                 'before' => strlen($content), 'after' => strlen($restored),
                 'images' => count($removed),
-                'applied' => implode(',', $result->applied),
+                'applied' => implode(',', $applied),
             ]);
             return null;
         }
@@ -154,11 +160,12 @@ final class ImportHook
         Log::write($type, 'result', [
             'html'    => $is_html ? 1 : 0,
             'legacy_refs' => $legacy->count(),
+            'hash_matches' => $hash_removed,
             'attachments_dropped' => $files_before - (is_array($input['_filename'] ?? null) ? count($input['_filename']) : 0),
             'before'  => strlen($content),
             'after'   => strlen($restored),
             'images'  => count($removed),
-            'applied' => implode(',', $result->applied),
+            'applied' => implode(',', $applied),
         ]);
 
         return $input;

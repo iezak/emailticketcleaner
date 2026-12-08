@@ -46,6 +46,14 @@
                 <div class="col-12 mb-3"><label class="form-label" for="block_markers">{{ __('Blocos removidos isoladamente (um por linha, ex.: table:has(a[href*=text]))', domain) }}</label><textarea class="form-control" id="block_markers" name="block_markers" rows="3" {% if disabled %}disabled{% endif %}>{{ settings.block_markers|e('html') }}</textarea></div>
                 <div class="col-12 mb-3"><label class="form-label" for="signoff_phrases">{{ __('Frases de despedida (uma por linha; corta a partir de uma frase isolada)', domain) }}</label><textarea class="form-control" id="signoff_phrases" name="signoff_phrases" rows="8" {% if disabled %}disabled{% endif %}>{{ settings.signoff_phrases|e('html') }}</textarea></div>
 
+                {{ fields.largeTitle('Imagens ignoradas por SHA-256', 'ti ti-photo') }}
+                <div class="col-12 mb-3">
+                    <label class="form-label" for="ignore_image_hashes">Hashes dos logos conhecidos (um por linha)</label>
+                    <textarea class="form-control" id="ignore_image_hashes" name="ignore_image_hashes" rows="5" {% if disabled %}disabled{% endif %}>{{ settings.ignore_image_hashes|e('html') }}</textarea>
+                    <p class="text-muted">Somente imagens com hash exato cadastrado serão descartadas por esta regra, quando a opção de descarte de imagens estiver ativa. Não cadastre capturas ou imagens necessárias para atendimento.</p>
+                    <a class="btn btn-outline-secondary" href="{{ tools_url }}">Simulador, calculadora SHA-256 e limpeza manual</a>
+                </div>
+
                 {{ fields.largeTitle(__('Segurança', domain), 'ti ti-shield-check') }}
                 {{ fields.numberField('min_remaining_chars', settings.min_remaining_chars, __('Manter original se restarem menos caracteres de texto', domain), {disabled: disabled, min: 1, max: 1000}) }}
 

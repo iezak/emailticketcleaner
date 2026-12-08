@@ -52,6 +52,9 @@ function plugin_emailticketcleaner_install(): bool
         );
     }
 
+    // Preserve existing removal rules; NULL replacement means removal.
+    $migration->addField($table, 'replacement', 'text', ['null' => true]);
+
     // Own right, granted to profiles that have core config READ|UPDATE (context/02 Rights).
     $migration->addRight(Settings::RIGHT, ALLSTANDARDRIGHT, ['config' => READ | UPDATE]);
 
