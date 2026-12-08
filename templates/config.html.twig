@@ -55,6 +55,12 @@
                         <i class="ti ti-list" aria-hidden="true"></i>
                         <span>{{ __('Gerenciar regras de limpeza', domain) }}</span>
                     </a>
+                    {% if can_create_rule %}
+                        <a class="btn btn-primary ms-2" href="{{ new_rule_url }}">
+                            <i class="ti ti-plus" aria-hidden="true"></i>
+                            <span>Adicionar regra</span>
+                        </a>
+                    {% endif %}
                 </div>
             </div>
 

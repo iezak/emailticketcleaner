@@ -24,11 +24,15 @@ final class Menu extends CommonGLPI
             return false;
         }
         $base = Plugin::getWebDir('emailticketcleaner', false);
+        $links = ['search' => $base . '/front/rule.php'];
+        if (Rule::canCreate()) {
+            $links['add'] = $base . '/front/rule.form.php?id=-1';
+        }
         return [
             'title' => self::getMenuName(),
             'page' => $base . '/front/config.form.php',
             'icon' => self::getIcon(),
-            'links' => ['search' => $base . '/front/rule.php'],
+            'links' => $links,
         ];
     }
 }

@@ -1,3 +1,9 @@
+# London RC1 — 1.0.0-ldn.6
+
+- Exibe botão Adicionar regra na lista e nas configurações para perfis com permissão CREATE.
+- Mantém o formulário e as verificações de autorização nativas do GLPI, sem alterar permissões ou dados.
+- Adiciona retorno para configurações na lista. Homologação visual pendente.
+
 # London RC1 — 1.0.0-ldn.5
 
 - Prioriza marcadores explícitos de histórico e despedida antes de heurísticas de assinatura Outlook.
