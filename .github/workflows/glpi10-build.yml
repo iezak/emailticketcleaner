@@ -23,6 +23,7 @@ jobs:
           php tests/access.php
           php tests/mail-origin.php
           php tests/legacy-images.php
+          php tests/outlook-reply.php
       - name: Package plugin
         run: |
           mkdir -p dist/emailticketcleaner

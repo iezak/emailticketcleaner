@@ -119,7 +119,12 @@ final class ImportHook
         // (ITILFollowup::prepareInputForAdd() with add_reopen), which would lose the email (§7 M10).
         $min = max(1, (int) ($settings[Settings::MIN_REMAINING_CHARS] ?? 1));
         if (Cleaner::visibleTextLength($result->content, $is_html) < $min && !Cleaner::hasImage($result->content)) {
-            Log::write($type, 'kept-original', ['reason' => 'too-little-left', 'before' => strlen($content)]);
+            Log::write($type, 'kept-original', [
+                'reason' => 'too-little-left',
+                'before' => strlen($content),
+                'remaining_chars' => Cleaner::visibleTextLength($result->content, $is_html),
+                'applied' => implode(',', $result->applied),
+            ]);
             return null;
         }
 

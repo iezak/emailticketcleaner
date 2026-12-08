@@ -27,8 +27,8 @@ use RuntimeException;
  *   inline images appear as `<img id="<uuid>" width height>` when attachments are enabled (M6).
  * - Plain-text mails: raw text (M9) — stays plain text; only sign-off phrases and regex rules apply.
  *
- * Order (HTML): 1. block removal  2. cut at the earliest signature / quote marker  3. sign-off cut
- *               4. regex rules on text  5. formatting strip  6. trim empty leading/trailing blocks.
+ * Order (HTML): block removal, explicit quote marker, sign-off, signature marker,
+ * regex rules, formatting strip, then trim empty edges.
  *
  * Security (04): output is a subset of the input — nodes, attributes and text are removed, never added (P1);
  * regex errors abort the whole clean so the caller keeps the original (P2, P3); work is bounded by input size,
@@ -184,19 +184,22 @@ final class Cleaner
             $changed = $this->removeBlocks($xpath, $root) || $changed;
         }
 
-        $cut_selectors = [];
-        if (Settings::isEnabled($this->settings, Settings::SIGNATURE_MARKERS)) {
-            $cut_selectors['signature'] = Settings::getList($this->settings, Settings::SIGNATURE_MARKER_LIST);
-        }
+        // Remove explicit history before interpreting the current signature.
+        // A signature wrapper in Outlook may contain the user's actual reply.
         if (Settings::isEnabled($this->settings, Settings::QUOTE_MARKERS)) {
-            $cut_selectors['quote'] = Settings::getList($this->settings, Settings::QUOTE_MARKER_LIST);
-        }
-        if ($cut_selectors !== []) {
-            $changed = $this->cutAtEarliestMarker($xpath, $root, $cut_selectors) || $changed;
+            $changed = $this->cutAtEarliestMarker($xpath, $root, [
+                'quote' => Settings::getList($this->settings, Settings::QUOTE_MARKER_LIST),
+            ]) || $changed;
         }
 
         if (Settings::isEnabled($this->settings, Settings::SIGNOFF_RULES)) {
             $changed = $this->cutAtSignoff($root) || $changed;
+        }
+
+        if (Settings::isEnabled($this->settings, Settings::SIGNATURE_MARKERS)) {
+            $changed = $this->cutAtEarliestMarker($xpath, $root, [
+                'signature' => Settings::getList($this->settings, Settings::SIGNATURE_MARKER_LIST),
+            ]) || $changed;
         }
 
         $changed = $this->applyRulesToTextNodes($root) || $changed;
@@ -368,11 +371,11 @@ final class Cleaner
     private function outlookSignatureCut(DOMElement $marker, DOMElement $root): ?DOMNode
     {
         if ($this->startsWithSenderContent($marker)) {
-            foreach ([$this->findSignatureCard($marker), $this->firstEmptyLineAfterContent($marker)] as $candidate) {
-                if ($candidate !== null && $this->hasEnoughBefore($candidate, $root)) {
-                    return $candidate;
-                }
-            }
+            // A blank line alone is not a signature boundary. It may separate
+            // a greeting from the actual reply. Never fall back to the start
+            // of this wrapper when it may contain sender content.
+            $card = $this->findSignatureCard($marker);
+            return ($card !== null && $this->hasEnoughBefore($card, $root)) ? $card : null;
         }
         $start = $this->signatureStart($marker);
         if ($this->hasEnoughBefore($start, $root)) {
@@ -451,13 +454,12 @@ final class Cleaner
     /**
      * Whether anything the sender wrote (any visible text or an image) comes before $node, outside it.
      *
-     * Deliberately not the admin's "minimum remaining characters": that threshold is the final fail-safe in
-     * ImportHook (keep the original mail). Using it here would skip the cut instead and import the mail with its
-     * signature but stripped formatting (found while preparing the 1.0.0 test round, scope item F-01).
+     * London GLPI 10: require the configured minimum before each proposed
+     * cut, or a preserved image. ImportHook still checks the final result.
      */
     private function hasEnoughBefore(DOMNode $node, DOMElement $root): bool
     {
-        $min    = 1;
+        $min    = max(1, (int) ($this->settings[Settings::MIN_REMAINING_CHARS] ?? 1));
         $length = 0;
         foreach ($this->textNodes($root) as $text) {
             if (!$this->isBefore($text, $node)) {
@@ -505,7 +507,8 @@ final class Cleaner
                 continue;
             }
             // Never cut at the very first line: the message would be empty (the fail-safe would keep it anyway).
-            if ($seen_text && isset($phrases[$normalised]) && $this->isOwnLine($text)) {
+            if ($seen_text && isset($phrases[$normalised]) && $this->isOwnLine($text)
+                && $this->hasEnoughBefore($text, $root)) {
                 $this->cutFrom($text, $root);
                 $this->applied[] = 'signoff';
                 return true;

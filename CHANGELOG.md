@@ -1,3 +1,10 @@
+# London RC1 — 1.0.0-ldn.5
+
+- Prioriza marcadores explícitos de histórico e despedida antes de heurísticas de assinatura Outlook.
+- Não usa linhas vazias como fronteira de assinatura quando o remetente escreveu dentro do bloco Signature.
+- Aplica o mínimo configurado antes dos cortes; mantém proteção final e registra metadados adicionais quando o original é preservado.
+- Testes sintéticos de respostas Outlook adicionados; o HTML exato do e-mail observado não foi reproduzido. Homologação real pendente.
+
 # London RC1 — 1.0.0-ldn.4
 
 - Adapta os marcadores de imagens `#tag#` do GLPI 10 ao mecanismo de limpeza.
