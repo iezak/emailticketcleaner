@@ -1,3 +1,10 @@
+# London — baseline estável 1.0.0-ldn.6 (2026-12-08)
+
+- Homologação funcional concluída no GLPI 10.0.26, incluindo operações manuais confirmadas pelo operador.
+- Pipeline automatizado ldn.6 aprovado: run 48056250861.
+- Branch estável com o mesmo código executável homologado; somente documentação atualizada.
+- Compatibilidade restrita ao GLPI 10.0.26. Limpeza heurística; backups e revisão de parâmetros recomendados.
+
 # London RC1 — 1.0.0-ldn.6
 
 - Exibe botão Adicionar regra na lista e nas configurações para perfis com permissão CREATE.

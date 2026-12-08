@@ -1,19 +1,33 @@
-# Email Ticket Cleaner – London RC1
+# Email Ticket Cleaner – London (GLPI 10)
 
-**Candidato não homologado para GLPI 10.0.26 e PHP 8.2+.** Fork de [OMNICOM-Digital/emailticketcleaner](https://github.com/OMNICOM-Digital/emailticketcleaner), GPL-3.0-or-later. A licença e os créditos originais permanecem.
+**Baseline homologada funcionalmente: 1.0.0-ldn.6, GLPI 10.0.26, PHP 8.2+.** A branch `glpi10-london-stable` preserva o código executável do commit `e81ea357ff5e70fec434a4b6010b88af74996990`, com documentação de homologação atualizada. A compatibilidade com outras versões de GLPI não foi demonstrada.
 
-A limpeza real e a exclusão lógica de imagens ficam desativadas por padrão. O modo simulação registra apenas metadados, sem alterar o conteúdo. Não instala nem modifica o núcleo do GLPI.
+Fork de [OMNICOM-Digital/emailticketcleaner](https://github.com/OMNICOM-Digital/emailticketcleaner), GPL-3.0-or-later. A licença e os créditos originais permanecem. O plugin não modifica o núcleo do GLPI.
 
-## Instalação em homologação
-- Faça backup do banco e dos arquivos GLPI. Extraia o ZIP de build ou o código desta branch para `plugins/emailticketcleaner` (sem sufixo no nome da pasta).
-- Em Configurar > Plugins, instale e habilite o plugin. Não mantenha outra cópia com a mesma chave.
-- Abra Configurar > Email Ticket Cleaner (ou a engrenagem na lista de plugins) e mantenha **Aplicar limpeza real** desligado. Use mensagens sintéticas de teste.
-- Consulte o arquivo `emailticketcleaner.log` no diretório de logs configurado pelo GLPI. Verifique eventos simulation, unchanged, kept-original e error.
-- Teste chamados e acompanhamentos por e-mail, anexos PDF, imagens incorporadas, texto com aspas e acentos, regras Regex, permissões e chamados manuais. Somente depois habilite a limpeza real em ambiente de teste. Preserve a opção de remoção de imagens desligada até validar especificamente anexos.
-- Para interromper, desabilite o plugin; desinstalar apaga configurações e regras próprias do plugin. Não restaura conteúdo previamente removido.
+## Instalação e atualização
 
-## Testes
-`php tests/smoke.php` e `find src front -name '*.php' -exec php -l {} \\;`. Testes isolados não substituem homologação com o GLPI e banco reais.
+- Faça backup do banco e dos arquivos do GLPI. Use a branch `glpi10-london-stable` no London Plugin Manager ou extraia o código para `plugins/emailticketcleaner`, sem sufixo no nome da pasta.
+- Instale e habilite pelo GLPI. Não mantenha outra cópia com a mesma chave.
+- Abra Configurar > Email Ticket Cleaner. A limpeza real e a exclusão lógica de imagens ficam desativadas por padrão em instalações novas. Atualizações preservam as configurações existentes.
+- Teste mensagens representativas no modo simulação antes de ativar a limpeza real. O arquivo `emailticketcleaner.log` no diretório configurado de logs registra somente metadados.
+- Para interromper a limpeza, desligue **Aplicar limpeza real** ou desabilite o plugin. A desinstalação apaga as configurações e regras próprias. Não restaura conteúdo previamente removido.
+
+## Homologação funcional — 2026-12-08
+
+Validados em ambiente GLPI 10.0.26: instalação, atualizações, permissões administrativas, interface e persistência, simulação, limpeza de chamados novos e acompanhamentos por e-mail, remoção de assinaturas e histórico, descarte de logos, preservação de PDFs e capturas de tela, regras de corpo e título, rejeição de Regex inválida, respostas curtas e preservação de operações manuais (confirmada pelo operador). Os testes automatizados isolados da ldn.6 passaram no [GitHub Actions](https://github.com/iezak/emailticketcleaner/actions/runs/48056250861).
+
+## Limites e cuidados
+
+- A limpeza é heurística, não uma garantia de que todo formato de e-mail será interpretado corretamente. O mínimo de caracteres protege contra resultados curtos, mas não garante ausência de cortes indevidos.
+- Um mínimo de 1 caractere permite respostas como OK, com menor margem de proteção. Um limite maior é mais conservador, mas pode deixar assinaturas e históricos em mensagens curtas.
+- O descarte de imagens atua sobre referências identificadas nas partes removidas; imagens sem vínculo comprovado são preservadas. Não se excluem imagens por extensão ou nome.
+- Remova ou desative regras temporárias de homologação antes do uso normal. Revise permissões de configuração e mantenha backups e retenção dos e-mails originais conforme a política da organização.
+- Não é uma auditoria de segurança completa nem certificação de compatibilidade com todos os clientes de e-mail. Não há tratamento retroativo de chamados.
+- Avisos de outros plugins devem ser investigados separadamente.
+
+## Testes automatizados
+
+`php tests/smoke.php`, `php tests/access.php`, `php tests/mail-origin.php`, `php tests/legacy-images.php` e `php tests/outlook-reply.php`. São testes isolados, não uma instalação integral do GLPI em CI.
 
 Código upstream: 9fbd6e3850b5f971cbc07041d38ddca2cebd336a. A documentação original abaixo se refere ao GLPI 11, não a esta adaptação.
 
