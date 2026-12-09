@@ -1,10 +1,12 @@
-# London 1.1.0-ldn.1 — candidato experimental
+# London 1.1.0-ldn.1 — estável adotada em 2026-12-09
 
 - Regras com substituição de texto e grupos de captura.
 - Cadastro de SHA-256 exato, calculadora e descarte de imagens conhecidas (sem exclusão por nome ou extensão).
 - Simulação visual antes/depois e limpeza manual de título/descrição por ID, com autorização, CSRF e confirmação de prévia.
 - Não exclui documentos retroativamente nem altera acompanhamentos antigos.
-- Testes isolados adicionais; homologação real pendente.
+- Testes isolados aprovados (run 48060042638) e homologação funcional dos fluxos principais no GLPI 10.0.26. Limites da validação no README.
+- Limpeza retroativa mantida manual, individual, com prévia e confirmação; sem limpeza em massa.
+- Promoção sem alterações no código executável ou permissões.
 
 # London — baseline estável 1.0.0-ldn.6 (2026-12-08)
 

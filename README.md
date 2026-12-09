@@ -1,37 +1,39 @@
-# London 1.1 RC — branch experimental
+# Email Ticket Cleaner – London 1.1 (GLPI 10)
 
-A versão 1.1.0-ldn.1 acrescenta substituições Regex (campo vazio mantém remoção), cadastro de hashes SHA-256 de imagens, calculadora de hash por upload, simulador lado a lado (texto/HTML escapado) e limpeza manual de título/descrição de um chamado mediante prévia e confirmação. Não altera acompanhamentos antigos nem exclui documentos retroativamente. A lista de hashes é vazia por padrão; o descarte automático exige a opção de descarte de imagens. Hash exato só reconhece arquivos idênticos byte a byte. Faça backup e homologue em ambiente separado antes de usar. A branch estável 1.0.0-ldn.6 permanece intacta. A migração adiciona a coluna replacement sem apagar regras anteriores. A interface de ferramentas é acessível em Configurações. O simulador não processa arquivos anexos; a calculadora é separada. A revisão de segurança e a homologação real estão pendentes.
-
-# Email Ticket Cleaner – London (GLPI 10)
-
-**Baseline homologada funcionalmente: 1.0.0-ldn.6, GLPI 10.0.26, PHP 8.2+.** A branch `glpi10-london-stable` preserva o código executável do commit `e81ea357ff5e70fec434a4b6010b88af74996990`, com documentação de homologação atualizada. A compatibilidade com outras versões de GLPI não foi demonstrada.
+**Versão estável adotada: 1.1.0-ldn.1, GLPI 10.0.26.** Código executável idêntico ao commit testado `0b97140b5ebbfc75a50a0e1ce94ea60b9e50e522`. Homologação funcional realizada em PHP 8.3.6; requisito declarado PHP 8.2+. O fork anterior 1.0.0-ldn.6 permanece acessível pelo commit `d5ecddd8d1ecc04658c21f710abd22d312275712`.
 
 Fork de [OMNICOM-Digital/emailticketcleaner](https://github.com/OMNICOM-Digital/emailticketcleaner), GPL-3.0-or-later. A licença e os créditos originais permanecem. O plugin não modifica o núcleo do GLPI.
 
 ## Instalação e atualização
 
-- Faça backup do banco e dos arquivos do GLPI. Use a branch `glpi10-london-stable` no London Plugin Manager ou extraia o código para `plugins/emailticketcleaner`, sem sufixo no nome da pasta.
-- Instale e habilite pelo GLPI. Não mantenha outra cópia com a mesma chave.
-- Abra Configurar > Email Ticket Cleaner. A limpeza real e a exclusão lógica de imagens ficam desativadas por padrão em instalações novas. Atualizações preservam as configurações existentes.
-- Teste mensagens representativas no modo simulação antes de ativar a limpeza real. O arquivo `emailticketcleaner.log` no diretório configurado de logs registra somente metadados.
-- Para interromper a limpeza, desligue **Aplicar limpeza real** ou desabilite o plugin. A desinstalação apaga as configurações e regras próprias. Não restaura conteúdo previamente removido.
+- Faça backup do banco e dos arquivos do GLPI. Use `glpi10-london-stable` no London Plugin Manager ou extraia o código para `plugins/emailticketcleaner`.
+- A atualização adiciona a coluna replacement; regras com substituição vazia continuam removendo texto. Configurações existentes são preservadas. Não desinstale para atualizar.
+- Em instalações novas, limpeza real e descarte de imagens estão desativados por padrão. Valide no modo simulação antes de ativar.
+- Para interromper a limpeza automática, desligue Aplicar limpeza real ou desabilite o plugin. A desinstalação apaga configurações e regras próprias, sem restaurar conteúdo removido.
 
-## Homologação funcional — 2026-12-08
+## Recursos e operação
 
-Validados em ambiente GLPI 10.0.26: instalação, atualizações, permissões administrativas, interface e persistência, simulação, limpeza de chamados novos e acompanhamentos por e-mail, remoção de assinaturas e histórico, descarte de logos, preservação de PDFs e capturas de tela, regras de corpo e título, rejeição de Regex inválida, respostas curtas e preservação de operações manuais (confirmada pelo operador). Os testes automatizados isolados da ldn.6 passaram no [GitHub Actions](https://github.com/iezak/emailticketcleaner/actions/runs/48056250861).
+- Limpeza automática exclusivamente durante importação por Mailgate: novos chamados e novos acompanhamentos.
+- Regras Regex de remoção e substituição, inclusive grupos de captura.
+- Cadastro de hashes SHA-256 e calculadora por upload: arquivos idênticos byte a byte são reconhecidos quando o descarte de imagens está ativo. Lista vazia por padrão. Cadastre somente imagens que deseja descartar, pois o reconhecimento também pode alcançar imagens anexadas com hash correspondente.
+- Simulador visual antes/depois, texto simples ou HTML escapado, sem alterar chamados nem processar anexos reais.
+- **Limpeza retroativa exclusivamente manual e individual:** em Configurações > Ferramentas, informe o ID, gere a prévia e confirme. Altera somente título e descrição do chamado selecionado; não altera acompanhamentos antigos, não exclui documentos retroativamente e não executa limpeza em massa ou automática de registros existentes. A operação independe do modo de importação e exige direito UPDATE do plugin e direitos READ/UPDATE do chamado.
+- Permissões globais do plugin: na London, o operador confirmou manter acesso completo para Super-Admin e Technician (equipe de engenharia). Não há alteração de direitos nesta promoção.
+
+## Homologação funcional — 2026-12-08 a 2026-12-09
+
+Os testes no GLPI 10.0.26 confirmaram a migração, a calculadora e leitura de hashes, o descarte de imagens reconhecidas e preservação de referências não reconhecidas, o simulador texto/HTML, substituição Regex de corpo/título e grupos de captura, a proteção de conteúdo vazio, a execução manual por ID, o bloqueio de prévia antiga após edição e a negativa de acesso ao Self-Service. Os logs confirmaram regressão de importação de chamados e acompanhamentos, incluindo resposta curta. Testes isolados da 1.1 aprovados no [GitHub Actions](https://github.com/iezak/emailticketcleaner/actions/runs/48060042638).
+
+Limites da validação: não houve teste específico de perfil com somente READ ou de técnico com acesso ao plugin mas sem direito de editar o chamado; o código verifica esses direitos. A preservação visual do PDF/captura no último teste de regressão e o texto exato da resposta curta não foram explicitamente confirmados. Não constitui auditoria de segurança completa.
 
 ## Limites e cuidados
 
-- A limpeza é heurística, não uma garantia de que todo formato de e-mail será interpretado corretamente. O mínimo de caracteres protege contra resultados curtos, mas não garante ausência de cortes indevidos.
-- Um mínimo de 1 caractere permite respostas como OK, com menor margem de proteção. Um limite maior é mais conservador, mas pode deixar assinaturas e históricos em mensagens curtas.
-- O descarte de imagens atua sobre referências identificadas nas partes removidas; imagens sem vínculo comprovado são preservadas. Não se excluem imagens por extensão ou nome.
-- Remova ou desative regras temporárias de homologação antes do uso normal. Revise permissões de configuração e mantenha backups e retenção dos e-mails originais conforme a política da organização.
-- Não é uma auditoria de segurança completa nem certificação de compatibilidade com todos os clientes de e-mail. Não há tratamento retroativo de chamados.
-- Avisos de outros plugins devem ser investigados separadamente.
-
-## Testes automatizados
-
-`php tests/smoke.php`, `php tests/access.php`, `php tests/mail-origin.php`, `php tests/legacy-images.php` e `php tests/outlook-reply.php`. São testes isolados, não uma instalação integral do GLPI em CI.
+- A limpeza é heurística; mantenha backups e retenção dos e-mails originais. O mínimo de 1 caractere favorece respostas curtas mas reduz a margem contra cortes indevidos.
+- Hash exato não reconhece imagem redimensionada ou recomprimida. Não cadastre imagens úteis ao atendimento.
+- A limpeza manual é permanente, com prévia de validade limitada e verificação do conteúdo antes de gravar; não há bloqueio atômico contra edição simultânea no intervalo entre verificação e gravação. Não há ferramenta própria de restauração.
+- O aviso do plugin Behaviors é separado.
+- Compatibilidade demonstrada somente para GLPI 10.0.26.
+- A configuração final observada tem limpeza real e descarte ativos, mínimo 1, sem regras temporárias ou hashes cadastrados. A lista de hashes pode ser preenchida posteriormente.
 
 Código upstream: 9fbd6e3850b5f971cbc07041d38ddca2cebd336a. A documentação original abaixo se refere ao GLPI 11, não a esta adaptação.
 
