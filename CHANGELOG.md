@@ -1,15 +1,17 @@
-# London 1.1.0-ldn.3 — candidata
+# London 1.1.0-ldn.3 — estável adotada em 2026-12-09
 
 - Limpeza manual de título, descrição e acompanhamentos E-Mail por chamado, com prévia e seleção individual.
 - Exclui acompanhamentos de outras origens, tarefas e soluções; revalida origem, vínculo e direitos nativos.
 - Ativa reconhecimento textual de cabeçalhos Outlook também no Mailgate.
-- Sem alteração de esquema, sem limpeza geral ou exclusão de documentos; testes reais pendentes.
+- Sem alteração de esquema, sem limpeza geral ou exclusão de documentos.
+- Homologação funcional: descrição e acompanhamento E-Mail limpos em chamado real, autoria preservada, importação de resposta sem histórico e exclusão de acompanhamento manual da prévia confirmadas pelo operador.
+- Testes isolados aprovados (run 48333359419). Promoção sem alteração de código executável; limites no README.
 
-# London 1.1.0-ldn.2 — candidata
+# London 1.1.0-ldn.2 — candidata histórica
 
 - Reconhece histórico Outlook sem marcadores explícitos em prévia manual/simulador.
 - Mantém `No aguardo,` como última linha quando seguido de imagem e cabeçalho confirmado; corta o restante. Não altera importação automática.
-- Testes de regressão e preservação adicionais; validação real pendente.
+- Testes adicionais aprovados (run 48329461458); operador confirmou correção no chamado real.
 
 # London 1.1.0-ldn.1 — estável adotada em 2026-12-09
 

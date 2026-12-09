@@ -1,14 +1,6 @@
-# Candidata 1.1.0-ldn.3
-
-Limpeza manual de um chamado: seleção de título, descrição e acompanhamentos cuja origem registrada (requesttypes_id, nome de origem E-Mail) corresponde à etiqueta de e-mail do GLPI. Não infere origem por texto, não inclui acompanhamentos de outras origens, tarefas ou soluções. A origem histórica é um campo editável do GLPI, não prova técnica de importação. Prévia por item, seleção individual, permissões nativas READ/UPDATE do chamado e do acompanhamento, confirmação e fingerprint de conteúdo/configuração; atualizações nativas sem excluir documentos. Máximo de 100 acompanhamentos E-Mail e 8 MB de conteúdo por prévia; se um item falhar, interrompe e informa quantidade já alterada (sem rollback automático). A verificação não é atômica com a gravação. O reconhecimento de cabeçalhos Outlook da ldn.2 passa a atuar também na importação automática de novos chamados e acompanhamentos pelo Mailgate. Nenhuma limpeza automática de registros antigos. Testes isolados e homologação real pendentes. Branch estável preservada.
-
-# Candidata 1.1.0-ldn.2
-
-No simulador e limpeza individual, reconhece cabeçalho completo De/Enviada em/Para/Assunto ou From/Sent/To/Subject sem marcadores HTML. Quando a última linha textual anterior ao cabeçalho é `No aguardo,` e só há imagens/linhas vazias até o histórico, preserva essa despedida e corta o conteúdo abaixo, incluindo as imagens da assinatura. A opção de histórico precisa estar ativa; a remoção da imagem anterior requer também a opção de despedidas ativa. Não modifica a importação automática. Não exclui documentos armazenados. Teste sintético anonimizado baseado na estrutura fornecida; homologação real pendente. Branch estável anterior preservada.
-
 # Email Ticket Cleaner – London 1.1 (GLPI 10)
 
-**Versão estável adotada: 1.1.0-ldn.1, GLPI 10.0.26.** Código executável idêntico ao commit testado `0b97140b5ebbfc75a50a0e1ce94ea60b9e50e522`. Homologação funcional realizada em PHP 8.3.6; requisito declarado PHP 8.2+. O fork anterior 1.0.0-ldn.6 permanece acessível pelo commit `d5ecddd8d1ecc04658c21f710abd22d312275712`.
+**Versão estável adotada: 1.1.0-ldn.3, GLPI 10.0.26.** Código executável idêntico ao commit testado `14f95f757800310a2155376cddae6c32c0e0a355`. A versão estável anterior 1.1.0-ldn.1 permanece acessível pelo commit `80a4a71ab2d52a711e59a6d0eeba416c18e6afb0`. Homologação funcional realizada em PHP 8.3.6; requisito declarado PHP 8.2+. O fork anterior 1.0.0-ldn.6 permanece acessível pelo commit `d5ecddd8d1ecc04658c21f710abd22d312275712`.
 
 Fork de [OMNICOM-Digital/emailticketcleaner](https://github.com/OMNICOM-Digital/emailticketcleaner), GPL-3.0-or-later. A licença e os créditos originais permanecem. O plugin não modifica o núcleo do GLPI.
 
@@ -25,20 +17,23 @@ Fork de [OMNICOM-Digital/emailticketcleaner](https://github.com/OMNICOM-Digital/
 - Regras Regex de remoção e substituição, inclusive grupos de captura.
 - Cadastro de hashes SHA-256 e calculadora por upload: arquivos idênticos byte a byte são reconhecidos quando o descarte de imagens está ativo. Lista vazia por padrão. Cadastre somente imagens que deseja descartar, pois o reconhecimento também pode alcançar imagens anexadas com hash correspondente.
 - Simulador visual antes/depois, texto simples ou HTML escapado, sem alterar chamados nem processar anexos reais.
-- **Limpeza retroativa exclusivamente manual e individual:** em Configurações > Ferramentas, informe o ID, gere a prévia e confirme. Altera somente título e descrição do chamado selecionado; não altera acompanhamentos antigos, não exclui documentos retroativamente e não executa limpeza em massa ou automática de registros existentes. A operação independe do modo de importação e exige direito UPDATE do plugin e direitos READ/UPDATE do chamado.
+- Reconhecimento de cabeçalhos completos de histórico Outlook em português e inglês, mesmo sem identificadores HTML explícitos, tanto no Mailgate quanto nas ferramentas manuais. Quando a última linha textual antes do cabeçalho confirmado é `No aguardo,`, preserva a despedida e pode cortar as imagens entre ela e o histórico, conforme os parâmetros ativos. Trata-se de heurística, não de identificação garantida de logos.
+- **Limpeza retroativa exclusivamente manual e individual:** em Configurações > Ferramentas, informe o ID do chamado, selecione título, descrição e/ou acompanhamentos E-Mail, gere a prévia e confirme os itens. Acompanhamentos de outras origens, tarefas e soluções não são incluídos. A origem é o campo `requesttypes_id` vinculado ao nome E-Mail (ou variantes reconhecidas); é um campo editável do GLPI, não prova técnica de importação. Exige direito UPDATE do plugin e direitos READ/UPDATE nativos do chamado e dos acompanhamentos. Não exclui documentos retroativamente. Não executa limpeza automática de registros antigos ou limpeza de vários chamados. Opera independentemente do modo de importação.
 - Permissões globais do plugin: na London, o operador confirmou manter acesso completo para Super-Admin e Technician (equipe de engenharia). Não há alteração de direitos nesta promoção.
 
 ## Homologação funcional — 2026-12-08 a 2026-12-09
 
 Os testes no GLPI 10.0.26 confirmaram a migração, a calculadora e leitura de hashes, o descarte de imagens reconhecidas e preservação de referências não reconhecidas, o simulador texto/HTML, substituição Regex de corpo/título e grupos de captura, a proteção de conteúdo vazio, a execução manual por ID, o bloqueio de prévia antiga após edição e a negativa de acesso ao Self-Service. Os logs confirmaram regressão de importação de chamados e acompanhamentos, incluindo resposta curta. Testes isolados da 1.1 aprovados no [GitHub Actions](https://github.com/iezak/emailticketcleaner/actions/runs/48060042638).
 
-Limites da validação: não houve teste específico de perfil com somente READ ou de técnico com acesso ao plugin mas sem direito de editar o chamado; o código verifica esses direitos. A preservação visual do PDF/captura no último teste de regressão e o texto exato da resposta curta não foram explicitamente confirmados. Não constitui auditoria de segurança completa.
+Em 09/12/2026, o operador confirmou a limpeza do histórico e da assinatura em um chamado real mantendo `No aguardo,`, a limpeza da descrição e do acompanhamento E-Mail com autoria preservada, a importação de um novo acompanhamento por e-mail sem histórico e a exclusão de acompanhamento manual da prévia de um chamado de teste. Os testes isolados adicionais da ldn.3 passaram no [GitHub Actions](https://github.com/iezak/emailticketcleaner/actions/runs/48333359419).
+
+Limites da validação: não houve repetição em produção de todos os testes de segurança e preservação de anexos para a nova implementação; não foi confirmado por log qual mecanismo de corte atuou na última importação automática.  não houve teste específico de perfil com somente READ ou de técnico com acesso ao plugin mas sem direito de editar o chamado; o código verifica esses direitos. A preservação visual do PDF/captura no último teste de regressão e o texto exato da resposta curta não foram explicitamente confirmados. Não constitui auditoria de segurança completa.
 
 ## Limites e cuidados
 
 - A limpeza é heurística; mantenha backups e retenção dos e-mails originais. O mínimo de 1 caractere favorece respostas curtas mas reduz a margem contra cortes indevidos.
 - Hash exato não reconhece imagem redimensionada ou recomprimida. Não cadastre imagens úteis ao atendimento.
-- A limpeza manual é permanente, com prévia de validade limitada e verificação do conteúdo antes de gravar; não há bloqueio atômico contra edição simultânea no intervalo entre verificação e gravação. Não há ferramenta própria de restauração.
+- A limpeza manual é permanente, com prévia de validade limitada, verificação de conteúdo e configuração e revalidação de direitos e origem. Não há bloqueio atômico contra edição simultânea no intervalo entre verificação e gravação. Máximo de 100 acompanhamentos E-Mail e limite de conteúdo combinado de 8 MB na inclusão de acompanhamentos. Se um item falhar, o processamento para e informa as alterações já realizadas; não há rollback automático nem ferramenta própria de restauração.
 - O aviso do plugin Behaviors é separado.
 - Compatibilidade demonstrada somente para GLPI 10.0.26.
 - A configuração final observada tem limpeza real e descarte ativos, mínimo 1, sem regras temporárias ou hashes cadastrados. A lista de hashes pode ser preenchida posteriormente.
