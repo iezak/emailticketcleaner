@@ -26,6 +26,7 @@ jobs:
           php tests/outlook-reply.php
           php tests/enhanced.php
           php tests/legacy-quote.php
+          php tests/ticket-cleanup.php
       - name: Package plugin
         run: |
           mkdir -p dist/emailticketcleaner

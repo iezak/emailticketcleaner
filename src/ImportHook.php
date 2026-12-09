@@ -110,7 +110,7 @@ final class ImportHook
 
         $legacy = new LegacyImages();
         $cleaner_input = $is_html ? $legacy->normalize($content, $input) : $content;
-        $cleaner = new Cleaner($settings, RuleRepository::getActiveRules());
+        $cleaner = new Cleaner($settings, RuleRepository::getActiveRules(), true);
         $result  = $cleaner->clean($cleaner_input, $is_html, $title);
         $known = strlen($content) <= Cleaner::MAX_INPUT_BYTES
             ? HashImages::knownTags($input, $settings, GLPI_TMP_DIR) : [];

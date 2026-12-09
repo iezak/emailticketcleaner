@@ -7,6 +7,7 @@ use GlpiPlugin\Emailticketcleaner\Settings;
 use GlpiPlugin\Emailticketcleaner\RuleRepository;
 use GlpiPlugin\Emailticketcleaner\HashImages;
 use GlpiPlugin\Emailticketcleaner\ManualPreview;
+use GlpiPlugin\Emailticketcleaner\TicketCleanup;
 use GlpiPlugin\Emailticketcleaner\Log;
 use GlpiPlugin\Emailticketcleaner\Menu;
 
@@ -42,6 +43,8 @@ $preview = null;
 $notice = '';
 $hash = null;
 $ticket = null;
+$entries = [];
+$scope = $action === 'ticket_preview' ? TicketCleanup::scope($_POST['scope'] ?? []) : TicketCleanup::DEFAULT_SCOPE;
 $old = $title = '';
 $html = false;
 $token = null;
@@ -63,33 +66,40 @@ try {
     } elseif (in_array($action, ['ticket_preview','ticket_apply'], true) && $settings !== null) {
         Session::checkRight(Settings::RIGHT, UPDATE);
         if (!$ticket_id) { throw new RuntimeException('Informe um ID de chamado válido.'); }
-        $ticket = new Ticket();
-        $ticket->check($ticket_id, READ);
-        $ticket->check($ticket_id, UPDATE);
-        $old = Sanitizer::decodeHtmlSpecialChars((string) $ticket->fields['content']);
-        $title = Sanitizer::decodeHtmlSpecialChars((string) $ticket->fields['name']);
-        $html = RichText::isRichTextHtmlContent($old);
-        $preview = ManualPreview::calculate($old,$title,$html,$settings,$rules);
-        $fingerprint = ManualPreview::fingerprint($ticket_id,$old,$title,$preview);
-        $changed = $preview['body'] !== $old || $preview['title'] !== $title;
         if ($action === 'ticket_apply') {
             $saved = $_SESSION['etc_manual_preview'] ?? [];
             unset($_SESSION['etc_manual_preview']);
-            if (!$changed || !$preview['safe'] || etc_tools_post('confirm') !== '1'
-                || !is_string($saved['token'] ?? null) || !hash_equals($saved['token'],etc_tools_post('preview_token'))
-                || ($saved['expires'] ?? 0) < time() || ($saved['fingerprint'] ?? '') !== $fingerprint) {
-                throw new RuntimeException('Prévia expirada ou conteúdo/configuração alterado. Gere nova prévia.');
+            if (etc_tools_post('confirm') !== '1' || !is_string($saved['token'] ?? null)
+                || !hash_equals($saved['token'],etc_tools_post('preview_token'))
+                || ($saved['expires'] ?? 0) < time() || ($saved['id'] ?? 0) !== $ticket_id) {
+                throw new RuntimeException('stale-preview');
             }
-            $update = ['id'=>$ticket_id, '_disablenotif'=>true];
-            if ($preview['body'] !== $old) { $update['content'] = Sanitizer::sanitize($preview['body']); }
-            if ($preview['title'] !== $title) { $update['name'] = Sanitizer::sanitize($preview['title']); }
-            if (!$ticket->update($update)) { throw new RuntimeException('O GLPI recusou a atualização.'); }
-            Log::write('ticket','manual-update',['id'=>$ticket_id,'user'=>(int)Session::getLoginUserID()]);
-            Session::addMessageAfterRedirect('Limpeza manual concluída. Confira o chamado e seus documentos.');
-            Html::redirect($ticket->getLinkURL());
-        } elseif ($preview['safe'] && $changed) {
-            $token = bin2hex(random_bytes(24));
-            $_SESSION['etc_manual_preview'] = ['token'=>$token,'fingerprint'=>$fingerprint,'expires'=>time()+600];
+            $scope = TicketCleanup::scope($saved['scope'] ?? []);
+            $entries = TicketCleanup::plan($ticket_id,$scope,$settings,$rules);
+            if (!hash_equals((string)($saved['fingerprint'] ?? ''),TicketCleanup::fingerprint($ticket_id,$scope,$entries,$settings,$rules))) {
+                throw new RuntimeException('stale-preview');
+            }
+            $selected = TicketCleanup::selected($entries,$_POST['selected'] ?? []);
+            $result = TicketCleanup::apply($ticket_id,$selected,$scope,$settings,$rules);
+            if (!$result['complete']) {
+                $notice = 'Limpeza interrompida. Itens atualizados: '.count($result['done']).' de '.count($selected).'. Confira o chamado e gere nova prévia. Alterações já realizadas não foram revertidas.';
+                $entries = [];
+            } else {
+                Session::addMessageAfterRedirect('Limpeza manual concluída: '.count($result['done']).' item(ns). Confira o chamado.');
+                $ticket = new Ticket();
+                $ticket->check($ticket_id,READ);
+                Html::redirect($ticket->getLinkURL());
+            }
+        } else {
+            unset($_SESSION['etc_manual_preview']);
+            $entries = TicketCleanup::plan($ticket_id,$scope,$settings,$rules);
+            if (array_filter($entries,static fn($e)=>$e['changed']) !== []) {
+                $token = bin2hex(random_bytes(24));
+                $_SESSION['etc_manual_preview'] = ['token'=>$token,'id'=>$ticket_id,'scope'=>$scope,
+                    'fingerprint'=>TicketCleanup::fingerprint($ticket_id,$scope,$entries,$settings,$rules),'expires'=>time()+600];
+            } else {
+                $notice = 'Nenhum conteúdo elegível precisa de limpeza. Acompanhamentos sem origem E-Mail ou sem permissão de edição não são incluídos.';
+            }
         }
     }
 } catch (Throwable $e) {
@@ -97,6 +107,7 @@ try {
     $notice = 'Não foi possível concluir a operação. Verifique os dados e gere nova prévia.';
     Log::write('tools','error',['exception'=>$e::class]);
     $token = null;
+    $entries = [];
 }
 Html::header('Ferramentas Email Ticket Cleaner', '', 'config', Menu::class);
 $base = Plugin::getWebDir('emailticketcleaner',true);
@@ -112,11 +123,28 @@ echo '</div>';
 if ($can_write) {
     echo '<div class="card p-3 mb-3"><h3>Calculadora SHA-256</h3><p>Envie um logo PNG, JPEG, GIF, BMP ou WebP (até 20 MB). O arquivo não será cadastrado nem armazenado pelo plugin. Copie o hash e cole na lista de imagens ignoradas nas configurações.</p><form method="post" enctype="multipart/form-data">'.etc_tools_token().'<input type="hidden" name="action" value="hash"><input class="form-control mb-2" type="file" name="image" accept="image/png,image/jpeg,image/gif,image/bmp,image/webp" required><button class="btn btn-primary">Calcular hash</button></form>';
     if ($hash!==null) { echo '<label>SHA-256</label><input readonly class="form-control" value="'.etc_tools_e($hash).'">'; }
-    echo '</div><div class="card p-3 mb-3"><h3>Limpeza manual de chamado antigo</h3><p>Somente título e descrição do chamado selecionado. Não altera acompanhamentos, não exclui documentos ou anexos. A alteração é permanente; faça backup antes. Use a prévia para confirmar. Funciona independentemente do modo de importação.</p><form method="post">'.etc_tools_token().'<input type="hidden" name="action" value="ticket_preview"><label>ID interno do chamado</label><input class="form-control mb-2" type="number" min="1" name="ticket_id" value="'.etc_tools_e($ticket_id?(string)$ticket_id:'').'" required><button class="btn btn-primary">Gerar prévia</button></form>';
-    if ($ticket!==null && $preview!==null) {
-        etc_tools_preview($old,$title,$preview,$html);
+    echo '</div><div class="card p-3 mb-3"><h3>Limpeza manual de chamado antigo</h3><p>Um chamado por vez. Apenas título, descrição e acompanhamentos com origem E-Mail. Não altera acompanhamentos manuais, soluções, tarefas, documentos ou anexos. Faça backup antes; alterações são permanentes. Funciona independentemente do modo de importação.</p><form method="post">'.etc_tools_token().'<input type="hidden" name="action" value="ticket_preview"><label>ID interno do chamado</label><input class="form-control mb-2" type="number" min="1" name="ticket_id" value="'.etc_tools_e($ticket_id?(string)$ticket_id:'').'" required>';
+    foreach (['title'=>'Título do chamado','description'=>'Descrição do chamado','email'=>'Acompanhamentos com origem E-Mail'] as $key=>$label) {
+        echo '<label class="d-block"><input type="checkbox" name="scope[]" value="'.$key.'"'.(in_array($key,$scope,true)?' checked':'').'> '.etc_tools_e($label).'</label>';
+    }
+    echo '<button class="btn btn-primary mt-2">Gerar prévia</button></form>';
+    if ($entries!==[]) {
         if ($token!==null) {
-            echo '<form method="post">'.etc_tools_token().'<input type="hidden" name="action" value="ticket_apply"><input type="hidden" name="ticket_id" value="'.(int)$ticket_id.'"><input type="hidden" name="preview_token" value="'.etc_tools_e($token).'"><label><input type="checkbox" name="confirm" value="1" required> Conferi a prévia e autorizo alterar este chamado.</label><br><button class="btn btn-danger mt-2">Aplicar limpeza manual</button></form>';
+            echo '<form method="post">'.etc_tools_token().'<input type="hidden" name="action" value="ticket_apply"><input type="hidden" name="ticket_id" value="'.(int)$ticket_id.'"><input type="hidden" name="preview_token" value="'.etc_tools_e($token).'">';
+        }
+        foreach ($entries as $entry) {
+            $label = $entry['type']==='ticket' ? 'Título e descrição (conforme seleção)' : 'Acompanhamento E-Mail #'.$entry['id'];
+            echo '<div class="border rounded p-3 mt-3"><h4>'.etc_tools_e($label).'</h4>';
+            if ($entry['changed'] && $token!==null) {
+                echo '<label><input type="checkbox" name="selected[]" value="'.etc_tools_e($entry['key']).'" checked> Aplicar limpeza neste item</label>';
+            } else {
+                echo '<p class="text-muted">Sem alterações elegíveis.</p>';
+            }
+            etc_tools_preview($entry['old'],$entry['title'],$entry['preview'],$entry['html']);
+            echo '</div>';
+        }
+        if ($token!==null) {
+            echo '<label class="d-block mt-3"><input type="checkbox" name="confirm" value="1" required> Conferi todas as prévias e autorizo alterar os itens selecionados deste chamado.</label><button class="btn btn-danger mt-2">Aplicar limpeza manual</button></form>';
         }
     }
     echo '</div>';

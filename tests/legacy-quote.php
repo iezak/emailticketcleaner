@@ -33,6 +33,7 @@ check(ManualPreview::calculate($first,'Chamado',false,$s,[])['body']===$first,'n
 $s[Settings::QUOTE_MARKERS]='0';
 check(ManualPreview::calculate($plain,'Chamado',false,$s,[])['body']===$plain,'quote switch respected');
 $s[Settings::QUOTE_MARKERS]='1';
-check((new Cleaner($s,[]))->clean($plain,false,null)->content===$plain,'automatic import unchanged');
+check((new Cleaner($s,[],true))->clean($plain,false,null)->content===$reply,'automatic import recognizes legacy history');
+check((new Cleaner($s,[],true))->clean($html,true,null)->content===ManualPreview::calculate($html,'Chamado',true,$s,[])['body'],'automatic HTML and manual use same header recognition');
 $english="Reply here.\nFrom: a@example.com\nSent: December 3, 2026 12:45 PM\nTo: B\nSubject: Earlier\nOld reply";
 check(ManualPreview::calculate($english,'Ticket',false,$s,[])['body']==='Reply here.','English complete header');
