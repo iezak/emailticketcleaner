@@ -31,7 +31,7 @@ use GlpiPlugin\Emailticketcleaner\ImportHook;
 use GlpiPlugin\Emailticketcleaner\Rule;
 use GlpiPlugin\Emailticketcleaner\Access;
 
-define('PLUGIN_EMAILTICKETCLEANER_VERSION', '1.1.0-ldn.1');
+define('PLUGIN_EMAILTICKETCLEANER_VERSION', '1.1.0-ldn.2');
 // London RC1 targets GLPI 10.0.26 only; live validation pending.
 define('PLUGIN_EMAILTICKETCLEANER_MIN_GLPI', '10.0.26');
 define('PLUGIN_EMAILTICKETCLEANER_MAX_GLPI', '10.0.27');

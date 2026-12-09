@@ -84,6 +84,7 @@ final class Cleaner
     public function __construct(
         private readonly array $settings,
         private readonly array $rules,
+        private readonly bool $recognizeLegacyHeaders = false,
     ) {}
 
     /**
@@ -129,6 +130,18 @@ final class Cleaner
     private function cleanText(string $content): ?string
     {
         $text = $content;
+        if ($this->recognizeLegacyHeaders && Settings::isEnabled($this->settings, Settings::QUOTE_MARKERS)) {
+            $lines = preg_split('/\R/u', $text);
+            if ($lines === false) { throw new RuntimeException('pcre'); }
+            $index = QuoteHeaders::find($lines);
+            if ($index !== null) {
+                $before = implode("\n", array_slice($lines, 0, $index));
+                if (self::visibleTextLength($before, false) >= max(1, (int) ($this->settings[Settings::MIN_REMAINING_CHARS] ?? 1))) {
+                    $text = $before;
+                    $this->applied[] = 'quote-header';
+                }
+            }
+        }
 
         if (Settings::isEnabled($this->settings, Settings::SIGNOFF_RULES)) {
             $lines  = preg_split('/\R/u', $text);
@@ -190,6 +203,29 @@ final class Cleaner
             $changed = $this->cutAtEarliestMarker($xpath, $root, [
                 'quote' => Settings::getList($this->settings, Settings::QUOTE_MARKER_LIST),
             ]) || $changed;
+            if ($this->recognizeLegacyHeaders) {
+                $lines = QuoteHeaders::htmlLines($root);
+                $index = QuoteHeaders::find(array_column($lines, 'text'));
+                if ($index !== null) {
+                    $cut = $index;
+                    // When the last text before a confirmed quote is "No aguardo",
+                    // keep that line and trim any intervening image-only signature.
+                    if (Settings::isEnabled($this->settings, Settings::SIGNOFF_RULES)) {
+                        $previous = $index - 1;
+                        while ($previous >= 0 && $lines[$previous]['image']) { --$previous; }
+                        if ($previous >= 0 && self::normalisePhrase($lines[$previous]['text']) === 'no aguardo') {
+                            $cut = $previous + 1;
+                        }
+                    }
+                    $start = $lines[$cut]['start'];
+                    if ($start instanceof DOMNode && $this->hasEnoughBefore($start, $root)) {
+                        $this->cutFrom($start, $root);
+                        $this->applied[] = 'quote-header';
+                        if ($cut !== $index) { $this->applied[] = 'signature-after-closing'; }
+                        $changed = true;
+                    }
+                }
+            }
         }
 
         if (Settings::isEnabled($this->settings, Settings::SIGNOFF_RULES)) {

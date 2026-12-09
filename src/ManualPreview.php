@@ -6,7 +6,7 @@ final class ManualPreview
 {
     public static function calculate(string $body, string $title, bool $html, array $settings, array $rules): array
     {
-        $r = (new Cleaner($settings, $rules))->clean($body, $html, $title);
+        $r = (new Cleaner($settings, $rules, true))->clean($body, $html, $title);
         $min = max(1, (int) ($settings[Settings::MIN_REMAINING_CHARS] ?? 1));
         $safe = Cleaner::visibleTextLength($r->content, $html) >= $min || Cleaner::hasImage($r->content);
         // Do not store internal normalization tags or delete documents in manual mode.

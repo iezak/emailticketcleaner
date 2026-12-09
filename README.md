@@ -1,3 +1,7 @@
+# Candidata 1.1.0-ldn.2
+
+No simulador e limpeza individual, reconhece cabeçalho completo De/Enviada em/Para/Assunto ou From/Sent/To/Subject sem marcadores HTML. Quando a última linha textual anterior ao cabeçalho é `No aguardo,` e só há imagens/linhas vazias até o histórico, preserva essa despedida e corta o conteúdo abaixo, incluindo as imagens da assinatura. A opção de histórico precisa estar ativa; a remoção da imagem anterior requer também a opção de despedidas ativa. Não modifica a importação automática. Não exclui documentos armazenados. Teste sintético anonimizado baseado na estrutura fornecida; homologação real pendente. Branch estável anterior preservada.
+
 # Email Ticket Cleaner – London 1.1 (GLPI 10)
 
 **Versão estável adotada: 1.1.0-ldn.1, GLPI 10.0.26.** Código executável idêntico ao commit testado `0b97140b5ebbfc75a50a0e1ce94ea60b9e50e522`. Homologação funcional realizada em PHP 8.3.6; requisito declarado PHP 8.2+. O fork anterior 1.0.0-ldn.6 permanece acessível pelo commit `d5ecddd8d1ecc04658c21f710abd22d312275712`.

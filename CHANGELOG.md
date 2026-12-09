@@ -1,3 +1,9 @@
+# London 1.1.0-ldn.2 — candidata
+
+- Reconhece histórico Outlook sem marcadores explícitos em prévia manual/simulador.
+- Mantém `No aguardo,` como última linha quando seguido de imagem e cabeçalho confirmado; corta o restante. Não altera importação automática.
+- Testes de regressão e preservação adicionais; validação real pendente.
+
 # London 1.1.0-ldn.1 — estável adotada em 2026-12-09
 
 - Regras com substituição de texto e grupos de captura.
